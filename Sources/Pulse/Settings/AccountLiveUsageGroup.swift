@@ -80,6 +80,7 @@ struct AccountLiveUsageGroup: View {
                                 showsRemaining: settings.showsRemaining,
                                 reset: resetText(window),
                                 warningAt: settings.warningThreshold.fraction,
+                                scheme: settings.ringColourScheme,
                                 style: settings.usageBarStyle
                             )
                         }
@@ -148,6 +149,8 @@ private struct LimitBarRow: View {
     let showsRemaining: Bool
     let reset: String?
     let warningAt: Double
+    /// The rail's colour language. The bar has to use the same one as the ring.
+    let scheme: RingColourScheme
     let style: UsageBarStyle
 
     /// Settings' rows are wider and their text larger than the card's, so the
@@ -163,7 +166,7 @@ private struct LimitBarRow: View {
         VStack(alignment: .leading, spacing: 8) {
             UsageBar(
                 fraction: showsRemaining ? window.remainingFraction : window.usedFraction,
-                accent: window.tint(warningAt: warningAt),
+                accent: window.tint(warningAt: warningAt, scheme: scheme),
                 track: Color.primary.opacity(0.12),
                 style: style,
                 scale: Self.scale
