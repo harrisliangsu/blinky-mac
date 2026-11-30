@@ -185,10 +185,11 @@ extension TokenTally {
 ///
 /// **The wait for the first token** is a separate figure. Codex writes
 /// `time_to_first_token_ms` for the first request of each turn. Kimi Code
-/// writes `llmFirstTokenLatencyMs` on a step that has finished. Claude Code's
-/// transcript has no such field — its first line is written when a whole
-/// content block is done — and neither does Grok's session log, so that wait
-/// is left unsaid rather than guessed.
+/// writes `llmFirstTokenLatencyMs` on a step that has finished. Claude Code
+/// writes none, and its first line is written when a whole block is done, so
+/// its wait is dated only where that block says how long it streamed
+/// (`ReplyClock`); a reply that opens with text has none. Grok's session log
+/// records none either, so that wait is left unsaid rather than guessed.
 struct ReplyTiming: Codable, Sendable, Equatable {
     var outputTokens = 0
     var seconds = 0.0
@@ -782,7 +783,7 @@ actor UsageLedgerReader {
     static let shared = UsageLedgerReader()
 
     /// The number in `ledger-<n>-<provider>.bin`; see `FileCache.file`.
-    nonisolated static let cacheVersion = 9
+    nonisolated static let cacheVersion = 10
 
     /// Tokens by quarter-hour (`yyyy-MM-dd HH:mm`, local) and then by model.
     private typealias Buckets = [String: [String: TokenTally]]
@@ -1695,7 +1696,15 @@ actor UsageLedgerReader {
             // field existed); guessing a speed from the tokens so far would
             // publish a figure the reply has not finished.
             let streaming = message["stop_reason"] is NSNull
-            clock.reply(id, model: model, slot: placed, output: tally.output, at: at, streaming: streaming)
+            // How long the line's own block streamed, where Claude Code
+            // records it: a thinking block's or a tool call's. Read on a
+            // reply's first line, it dates the first token (`ReplyClock`).
+            let streamed = ((root["thinkingDurationMs"] ?? root["toolInputStreamMs"]) as? NSNumber)
+                .map { $0.doubleValue / 1000 }
+            clock.reply(
+                id, model: model, slot: placed, output: tally.output, at: at,
+                streaming: streaming, streamed: streamed
+            )
         }
         clock.finish()
 
@@ -1708,6 +1717,18 @@ actor UsageLedgerReader {
     /// Times Claude Code's replies as their lines go by: from the last line
     /// that sent a request to the last line of the reply.
     ///
+    /// **And the wait for the first token, where the first line can date it.**
+    /// A line is written when its block is complete, so the first line's time
+    /// is not the first token's. Newer Claude Code versions say how long a
+    /// thinking block (`thinkingDurationMs`) or a tool call's input
+    /// (`toolInputStreamMs`) streamed; a reply that opens with one of those
+    /// began streaming that long before its first line, and the wait is from
+    /// the request to then. A reply that opens with text carries no such
+    /// figure and has no wait (measured 2026-11-27: 271 of 300 replies in one
+    /// session could be timed, median 1.3 s). Out-of-range results — a
+    /// negative one from a request line that was not this reply's, or one
+    /// past two minutes — are dropped by `ReplyTiming.firstToken(after:)`.
+    ///
     /// **Not before the previous reply finished.** A tool result can land
     /// between two lines of the reply that asked for it (seen in a few
     /// hundred replies here); the next request still waits for the reply to
@@ -1716,14 +1737,18 @@ actor UsageLedgerReader {
         /// By message id, so the timing travels with its reply (`ScannedReply`).
         private(set) var timings: [String: ReplyTiming] = [:]
         private var pending: Date?
-        private var open: (id: String, model: String, slot: String, sent: Date?, finished: Date, output: Int, streaming: Bool)?
+        private var open: (
+            id: String, model: String, slot: String, sent: Date?, finished: Date,
+            output: Int, streaming: Bool, firstToken: Double?
+        )?
         private var lastFinished: Date?
         private var done: Set<String> = []
 
         mutating func sent(at date: Date) { pending = date }
 
         mutating func reply(
-            _ id: String, model: String, slot: String, output: Int, at date: Date, streaming: Bool
+            _ id: String, model: String, slot: String, output: Int, at date: Date,
+            streaming: Bool, streamed: Double? = nil
         ) {
             if open?.id == id {
                 open?.finished = date
@@ -1737,7 +1762,10 @@ actor UsageLedgerReader {
             guard !done.contains(id) else { return }
             let sent = pending.map { start in lastFinished.map { max($0, start) } ?? start }
             pending = nil
-            open = (id, model, slot, sent, date, output, streaming)
+            // Only the opening line dates the first token. Later lines of the
+            // same reply update the speed, not that wait.
+            let firstToken = sent.flatMap { sent in streamed.map { date.timeIntervalSince(sent) - $0 } }
+            open = (id, model, slot, sent, date, output, streaming, firstToken)
         }
 
         mutating func finish() {
@@ -1747,9 +1775,11 @@ actor UsageLedgerReader {
             lastFinished = reply.finished
             // Still streaming: the output on the line is a count so far, not
             // the reply. The next read, once a stop reason is written, times it.
-            guard !reply.streaming, let sent = reply.sent,
-                  let timing = ReplyTiming(output: reply.output, from: sent, to: reply.finished) else { return }
-            timings[reply.id] = timing
+            guard !reply.streaming else { return }
+            let speed = reply.sent.flatMap { ReplyTiming(output: reply.output, from: $0, to: reply.finished) }
+            let wait = reply.firstToken.flatMap(ReplyTiming.firstToken(after:))
+            guard speed != nil || wait != nil else { return }
+            timings[reply.id] = (speed ?? ReplyTiming()) + (wait ?? ReplyTiming())
         }
     }
 
@@ -2049,7 +2079,7 @@ actor UsageLedgerReader {
 /// What has already been counted, so opening settings a second time doesn't
 /// re-read a few hundred megabytes of transcripts.
 ///
-/// On disk it is `TranscriptCacheCodec`'s bytes (`ledger-9-<provider>.bin`);
+/// On disk it is `TranscriptCacheCodec`'s bytes (`ledger-10-<provider>.bin`);
 /// `Codable` remains only to read the JSON file it replaced, once.
 struct FileCache: Codable, Equatable {
     struct Stamp: Codable, Equatable {
@@ -2185,6 +2215,11 @@ struct FileCache: Codable, Equatable {
         // `isReview` (a session Codex ran to review another's action, which
         // has no words of the user's), and titles now unwrap links; a rollout
         // that has not changed is never read again.
+        //
+        // **`ledger-10`: Claude Code's first-token wait.** Replies that open
+        // with a thinking block or a tool call carry how long it streamed,
+        // which dates the first token (`ReplyClock`); a transcript read before
+        // has none, and an unchanged one is never read again.
         //
         // **No new number for the archive.** An entry holds what it held; a
         // deleted transcript's counted share moves to `TranscriptArchive`, a

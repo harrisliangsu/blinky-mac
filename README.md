@@ -90,7 +90,7 @@ A scheduled check notifies you first. Click the notification to open the update 
 
 ### Details when you point at a ring
 - **Every limit and its reset** on one card, in continuous or segmented bars.
-- **Detailed card** — the plan, when it was read, what each limit is worth, and recent usage from this Mac's records.
+- **Card contents** — choose, per account, what its card shows: the plan, when it was read, the forecast, what each limit is worth, and recent usage from this Mac's records.
 - **May run out before reset** — the card says when the current pace may not last until the reset. That line is on by default, and a separate notice fires once at 24 hours left. Further reminders can be added under **Settings › Notifications › Exhaustion forecast**.
 - **Codex resets** — the Codex card shows a predicted reset and the last reset.
 - **In the menu bar** — the fullest ring as a figure, a small ring or split limits, with an optional dashboard.

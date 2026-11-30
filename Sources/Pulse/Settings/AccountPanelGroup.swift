@@ -1,10 +1,11 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import SwiftUI
 
-/// An account's panel rows, in two groups. What the usage card adds (on the
-/// rail, reset credits, the detailed card) stays under Panel. How that
-/// account's ring and mark are drawn is Appearance, on this page. The
-/// rail's own colours stay on the Appearance pane.
+/// An account's panel rows, in two groups. Whether it is on the rail, and
+/// its name, stay under Panel. How that account's ring and mark are drawn
+/// is Appearance, on this page. What the card shows beyond its limits is
+/// Card contents, the group under this one. The rail's own colours stay on
+/// the Appearance pane.
 struct AccountPanelGroup: View {
     let account: AccountKey
     let store: UsageStore
@@ -19,7 +20,7 @@ struct AccountPanelGroup: View {
         }
     }
 
-    /// Whether this account is on the rail, and what its usage card adds.
+    /// Whether this account is on the rail, and what it is called.
     private var panelGroup: some View {
         SettingsGroup(String.localized("Panel")) {
             SettingsRow(String.localized("Show in panel"), symbol: "eye") {
@@ -34,31 +35,25 @@ struct AccountPanelGroup: View {
                 .disabled(settings.isEnabled(account) && settings.enabledAccounts.count == 1)
             }
 
-            // Codex's first account only: the count comes from the app
-            // server, which reads the login the CLI saved — not an
-            // account Pulse signed in to itself.
-            if account == AccountKey(.codex) {
+            // Every account but an extension's, which its manifest names
+            // (#125). Empty shows the provider's name in its place.
+            if provider != .pulseExtension {
                 SettingsRowDivider()
 
-                SettingsRow(
-                    String.localized("Reset cards"),
-                    subtitle: String.localized("How many reset cards are left, and when the next one expires. Asks Codex's app server on every refresh."),
-                    symbol: "arrow.counterclockwise.circle"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.showsCodexResetCredits },
-                        set: {
-                            settings.showsCodexResetCredits = $0
-                            store.refreshCodexResetCredits()
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
+                SettingsRow(String.localized("Name"), symbol: "tag") {
+                    TextField("", text: Binding(
+                        get: { settings.givenName(for: account) },
+                        set: { settings.rename(account, to: $0) }
+                    ), prompt: Text(verbatim: provider.displayName))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: SettingsLayout.controlWidth)
                 }
             }
 
             // Already read with the quota. On by default. Off removes the
-            // row and its mark and does not stop the read.
+            // row and its mark and does not stop the read. Codex's reset
+            // cards are a Card contents switch; these two stay here because
+            // they are this fork's, and the row is titled the same way.
             if account == AccountKey(.zai) {
                 SettingsRowDivider()
                 resetCardsToggle(Binding(
@@ -74,27 +69,9 @@ struct AccountPanelGroup: View {
                 ))
             }
 
-            // Copilot's reported amounts beside the share (#118). Off by
-            // default, as Qoder's are; on the card only.
-            if account == AccountKey(.copilot) {
-                SettingsRowDivider()
-
-                SettingsRow(
-                    String.localized("Show quota amounts"),
-                    subtitle: String.localized("Each row on the card also shows the amount, such as 176 / 300. The rail keeps its percentages."),
-                    symbol: "number"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.copilotShowsAmounts },
-                        set: { settings.copilotShowsAmounts = $0 }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                }
-            }
-
             // Qoder's three parts, each spent and lapsing on its own. Off
             // by default: they count the same credits as the total again.
+            // The credit amounts on the card are a Card contents switch.
             if account == AccountKey(.qoder) {
                 SettingsRowDivider()
 
@@ -110,43 +87,7 @@ struct AccountPanelGroup: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                 }
-
-                SettingsRowDivider()
-
-                // On the card only: the rail keeps its percentages.
-                SettingsRow(
-                    String.localized("Show credit amounts"),
-                    subtitle: String.localized("Each part also shows the credits, such as 5,843 / 6,000. The rings keep their percentages."),
-                    symbol: "number"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.qoderShowsAmounts },
-                        set: { settings.qoderShowsAmounts = $0 }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                }
-
             }
-
-            SettingsRowDivider()
-
-            // The history half only where it can appear, and said the way
-            // it will: this Mac's records need Token spend, a provider's
-            // own statistics do not.
-            SettingsRow(
-                String.localized("Detailed card"),
-                subtitle: Self.detailedCardSubtitle(account.isPrimary ? provider.cardHistory : nil),
-                symbol: "list.bullet.rectangle"
-            ) {
-                Toggle("", isOn: Binding(
-                    get: { settings.showsDetailedCard(for: account) },
-                    set: { settings.setShowsDetailedCard($0, for: account) }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-            }
-
         }
     }
 
@@ -431,17 +372,6 @@ struct AccountPanelGroup: View {
             .labelsHidden()
             .toggleStyle(.switch)
             .disabled(shows && shownCount <= 1)
-        }
-    }
-
-    static func detailedCardSubtitle(_ history: CardHistorySource?) -> String {
-        switch history {
-        case nil:
-            String.localized("Adds the plan and when the figures were read.")
-        case .accountStatistics, .accountLogs:
-            String.localized("Adds the plan, when the figures were read and the account's usage over the last month.")
-        case .transcripts, .agents:
-            String.localized("Adds the plan, when the figures were read and, with Token spend on, this Mac's recent activity.")
         }
     }
 }
