@@ -349,7 +349,7 @@ struct AccountUsageCard: View {
         } else if provider == .grok {
             sentences.append(String.localized("Grok doesn't record when the first token arrived, so its wait isn't shown."))
         } else {
-            sentences.append(String.localized("Claude Code doesn't record when the first token arrived, so its wait isn't shown."))
+            sentences.append(String.localized("Claude Code's first token is worked out from how long a reply's opening thinking or tool call streamed; a reply that opens with text has none."))
         }
         // Chinese and Japanese run sentences together; the rest put a space.
         let language = LocalizationSource.locale.language.languageCode?.identifier

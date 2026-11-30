@@ -35,6 +35,7 @@ extension AppSettings.Key {
     static let showsForecast = "settings.showsForecast"
     static let usageBarStyle = "settings.usageBarStyle"
     static let detailedCards = "settings.detailedCards"
+    static let cardParts = "settings.cardParts"
     static let usesGlass = "settings.usesGlass"
     static let panelAppearance = "settings.panelAppearance"
     static let glassTransparency = "settings.glassTransparency"
@@ -176,7 +177,7 @@ extension AppSettings {
 
     func showsForecastChanged(from old: Bool) {
         guard showsForecast != old else { return }
-        if drivesPanelMetrics { PanelMetrics.showForecast(showsForecast) }
+        if drivesPanelMetrics { applyCardBudget() }
         defaults.set(showsForecast, forKey: Key.showsForecast)
         onLayoutChange?()
     }
@@ -185,9 +186,61 @@ extension AppSettings {
         guard detailedCards != old else { return }
         // The app's own settings only: a test's `AppSettings` must not
         // resize the frame every other test is measuring.
-        if drivesPanelMetrics { PanelMetrics.showDetailedCard(!detailedCards.isEmpty) }
+        if drivesPanelMetrics { applyCardBudget() }
         defaults.set(detailedCards.sorted(), forKey: Key.detailedCards)
         onLayoutChange?()
+    }
+
+    func cardPartsChanged(from old: [String: [String]]) {
+        guard cardParts != old else { return }
+        if drivesPanelMetrics { applyCardBudget() }
+        defaults.set(cardParts, forKey: Key.cardParts)
+        onLayoutChange?()
+    }
+
+    // MARK: - Card contents
+
+    /// What this account's card shows: its own list once changed, else the
+    /// default (`defaultCardParts`). Only parts the account can show at all.
+    func cardParts(for account: AccountKey) -> Set<CardPart> {
+        let available = Set(CardPart.available(for: account))
+        if let stored = cardParts[account.id] {
+            return Set(stored.compactMap(CardPart.init(rawValue:))).intersection(available)
+        }
+        return defaultCardParts(for: account).intersection(available)
+    }
+
+    func setCardPart(_ part: CardPart, shown: Bool, for account: AccountKey) {
+        var parts = cardParts(for: account)
+        if shown { parts.insert(part) } else { parts.remove(part) }
+        // Every part written out, so the list no longer follows the old
+        // switches once somebody has made it their own.
+        cardParts[account.id] = CardPart.allCases.filter(parts.contains).map(\.rawValue)
+    }
+
+    /// An account nobody has changed: the whole card — what **Detailed card**
+    /// used to switch on — for every account, to be turned off part by part.
+    /// Three parts keep the switches they had. Forecast follows **Show the
+    /// estimate**, which is on unless a stored choice says otherwise.
+    /// Copilot's and Qoder's amounts stay off until turned on (some Copilot
+    /// seats report them in an undocumented unit). Codex's reset cards stay
+    /// off until turned on: the row asks its app server on every refresh.
+    func defaultCardParts(for account: AccountKey) -> Set<CardPart> {
+        var parts = CardPart.detailed
+        if showsForecast { parts.insert(.forecast) }
+        if (account.provider == .copilot && copilotShowsAmounts) || (account.provider == .qoder && qoderShowsAmounts) {
+            parts.insert(.amounts)
+        }
+        if account == AccountKey(.codex), showsCodexResetCredits { parts.insert(.resetCredits) }
+        return parts
+    }
+
+    /// The panel's frame is worked out before SwiftUI lays anything out, so
+    /// it is budgeted for the tallest card any account on the rail can show.
+    func applyCardBudget() {
+        let shown = orderedAccounts.reduce(into: Set<CardPart>()) { $0.formUnion(cardParts(for: $1)) }
+        PanelMetrics.showForecast(shown.contains(.forecast))
+        PanelMetrics.showDetailedCard(!shown.isDisjoint(with: CardPart.tall))
     }
 
     func robotAccountsChanged(from old: Set<String>) {
@@ -399,14 +452,14 @@ extension AppSettings {
         PanelMetrics.putFreeAcrossFiguresBeside(freeAcrossFiguresBeside)
         PanelMetrics.showWindowClock(showsWindowClock)
         PanelMetrics.useRoundEnds(usesRoundEnds)
-        PanelMetrics.showForecast(showsForecast)
         PanelMetrics.use(usageBarStyle)
-        PanelMetrics.showDetailedCard(!detailedCards.isEmpty)
+        applyCardBudget()
     }
 
     /// The settings `init` has no parameter for.
     func restorePanel(from defaults: UserDefaults) {
         detailedCards = Set(defaults.stringArray(forKey: Key.detailedCards) ?? [])
+        cardParts = defaults.dictionary(forKey: Key.cardParts) as? [String: [String]] ?? [:]
         robotAccounts = Set(defaults.stringArray(forKey: Key.robotAccounts) ?? [])
         robotColours = defaults.dictionary(forKey: Key.robotColours) as? [String: String] ?? [:]
         robotFigures = defaults.dictionary(forKey: Key.robotFigures) as? [String: String] ?? [:]

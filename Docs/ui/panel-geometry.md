@@ -37,7 +37,7 @@ On the card, the window's name has the top row to itself; spent and reset pair o
 
 ### Detailed card
 
-Switched on per account (`AppSettings.detailedCards`; [settings.md](settings.md#provider-panes)). It adds to the compact card:
+Each part is switched on per account under **Card contents** (`CardPart`, `AppSettings.cardParts(for:)`; [settings.md](settings.md#provider-panes)), and the card draws only those. Together they add to the compact card:
 
 - the plan beside the title and "Updated …" under it (live readings only; a stale one keeps its footnote);
 - on the first account of a provider with a history (`Provider.cardHistory`): today / 7 days / 31 days as tokens, a static 31-day chart with today lit, the top model, the cache hit rate, and a line saying where the figures are from. Bars are always sized for 31 days; sized for the days on record, a history starting today became one bar as wide as the card.
@@ -58,7 +58,7 @@ Switched on per account (`AppSettings.detailedCards`; [settings.md](settings.md#
 
 - **Why the time.** Codex writes nothing while a model call streams, so a live speed cannot be read. What can be read is when each call ended, and a time that stops moving while the ring still turns is a Codex that has stopped answering, which is what #126 asked to see.
 - **Timing.** Each call ends in a `token_usage_record` with its `usage.output_tokens` (reasoning included). It starts at the record that handed the model its move: a tool's result, the `token_count` written straight after it, `user_message` or `task_started`. Measured on this Mac's rollouts (2026-11-27): 41–68 tok/s. The wait for the first token is inside the span, so a short call reads slow; only calls of 200 tokens or more (`Step.minimumTokens`) and at least a second count, and a shorter one leaves the last long call standing.
-- **Files.** The activity monitor's own 2 s sample of Codex's recent tails, plus the newest file however old, so a session silent for ten minutes still shows its last call. Gone after an hour (`Step.staleAfter`) and while the panel is hidden, as the monitor stops then. Codex versions that write no `token_usage_record` show nothing.
+- **Files.** The activity monitor's own 2 s sample, over the Codex files written in the last hour (its own range, not the working check's five minutes: a newer session with no timeable call otherwise hid the last one's step at five minutes; review, 2026-11-27), plus the newest file however old, so a session silent for ten minutes still shows its last call. Gone after an hour (`Step.staleAfter`) and while the panel is hidden, as the monitor stops then. Codex versions that write no `token_usage_record` show nothing.
 
 **The history has four sources (`CardHistorySource`), and the section names its source** (`CardHistoryTests`):
 
