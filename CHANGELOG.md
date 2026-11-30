@@ -10,6 +10,22 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.50
+
+- **Each account's card can choose what it shows.** Under Settings → Providers, open an account and use Card contents. The plan, the update time, the forecast, the estimated value, quota amounts, recent usage, and Codex's reset cards are switches there. An account left unchanged shows the whole card. Copilot's and Qoder's amounts stay off until turned on, and so do Codex's reset cards. Show the estimate under Settings → Usage still turns the forecast on for an account that has not chosen its own list.
+- **Every account can take its own name, including the first.** Under Settings → Providers, open the account and fill in Name under Panel. Left empty, the provider's name is shown. Thanks to [@iblueer](https://github.com/qunqin24/Pulse/issues/125) for the suggestion.
+- **Each model's page shows trend charts.** Open a model under Token spend and Trends shows its output speed, first token, cache hit rate, and usage, by day or by the real hours of a day, including a day whose clock changed.
+- **Current usage in Settings is drawn like the card.** Under an account's Current usage, each limit uses the card's bar.
+- **Models show their maker's mark.** Token spend's model list, and a model's page header, show that mark.
+- **Antigravity can use the agy inside Gemini.app.** When `~/.gemini/bin` has no `agy`, Blinky uses the copy Gemini.app ships. Thanks to [@tyrival](https://github.com/qunqin24/Pulse/issues/129) for reporting it.
+- **A held idle window start reads the account again before sending.** With Start a new window on, a start that waited for the allowed hours checks that the window is still idle.
+- **JetBrains AI reads online when the saved quota has already reset.** A signed-in account is not left on that expired file.
+- **Claude Code's product split clears when the weekly limit resets.** Current usage no longer lists last week's share.
+- **Claude Code can show a first-token wait.** When a reply opens with thinking or a tool call that records how long it streamed, Token spend uses that to date the first token. A reply that opens with text still has none.
+- **Codex's last step stays available for the hour the card shows it.** The card looks back over that hour.
+- **A redirect in connection diagnostics records the site only.** The saved address does not keep the unredacted path, and it says where the redirect pointed.
+- **Activity follows the paths the system reports.** It no longer walks every sample. [#133](https://github.com/qunqin24/Pulse/issues/133)
+
 ## 1.5.49
 
 - **Codex's card shows the last model call's speed.** With Detailed card on under Settings → Providers → Codex → Panel, and Read local usage records on under Token spend, the first account's card shows that speed and how long ago the call ended; after an hour the line is no longer shown. [#126](https://github.com/qunqin24/Pulse/issues/126)
