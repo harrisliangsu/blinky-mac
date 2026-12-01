@@ -29,6 +29,8 @@
 "Setup help" = "設定ヘルプ";
 "Connection diagnostics" = "接続診断";
 "Latest check" = "最後の確認";
+"Expanded" = "展開済み";
+"Collapsed" = "折りたたみ済み";
 "No completed check since launch." = "起動後まだ確認が完了していません。";
 "Checked at" = "確認時刻";
 "Last successful reading" = "最後に成功した取得";
@@ -514,6 +516,13 @@
 "%@ left." = "残り %@。";
 "This limit is spent." = "この上限は使い切りました。";
 "This limit has reset." = "この上限はリセットされました。";
+"Before a weekly limit resets" = "週あたりの上限がリセットされる前";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "まだ残っているときに、リセットの 1 日前と 1 時間前に通知します。今のところ Codex のみです。";
+"Before a limit reset credit expires" = "上限リセット券の期限が切れる前";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Blinky reads them on every Codex refresh." = "Codex の上限リセット券ごとに、期限の 1 日前と 1 時間前に通知します。オンのあいだは、Codex を更新するたびに Blinky がリセット券を読み取ります。";
+"%@ left. Resets in %@, at %@." = "残り %1$@。%2$@後（%3$@）にリセットされます。";
+"One expires in %@, at %@." = "1 枚が %1$@後（%2$@）に期限切れになります。";
+"%@ are about to expire, the first in %@, at %@." = "%1$@ 枚がまもなく期限切れになります。最初の 1 枚は %2$@後（%3$@）です。";
 
 /* Settings sidebar search */
 "Search" = "検索";
@@ -799,6 +808,7 @@
 "Team credits" = "チーム共有クレジット";
 "Plan credits" = "プランのクレジット";
 "Dedicated credits" = "専用クレジット";
+"Reward credits" = "特典クレジット";
 "Show each part of the credits" = "クレジットを内訳ごとに表示";
 "Show credit amounts" = "クレジット数を表示";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "カードの各行にクレジット数も表示します（例：5,843 / 6,000）。レールには引き続き割合を表示します。";
@@ -822,8 +832,9 @@
 "Reads your credits with your signed-in browser session." = "サインイン済みのブラウザセッションでクレジットを読みます。";
 "No Qoder session found. Sign in at %@ first." = "Qoder のセッションが見つかりません。先に %@ でサインインしてください。";
 "Site" = "サイト";
-"Where you signed in. Changing it clears the saved session." = "サインインしたサイトです。切り替えると保存済みのセッションは消去されます。";
-"Where your key is from. Each site keeps its own key." = "キーを発行したサイトです。キーはサイトごとに別々に保存されます。";
+"Where you signed in. Changing it clears the session." = "サインインしたサイトです。変更するとセッションは消去されます。";
+"Where your key is from. Each site has its own." = "キーを発行したサイトです。キーはサイトごとに保存されます。";
+"Where you signed in. Each site keeps its own session." = "サインインしたサイトです。セッションはサイトごとに保存されます。";
 "Sign in to StepFun's platform in a browser to see usage." = "ブラウザで StepFun のプラットフォームにサインインすると使用量が表示されます。";
 "StepFun's saved session expired. Sign in again in your browser." = "StepFun の保存済みセッションが期限切れです。ブラウザでサインインし直してください。";
 "No Step Plan on this StepFun account." = "この StepFun アカウントには Step Plan がありません。";
@@ -967,6 +978,8 @@
 "Bailian CLI" = "Bailian CLI";
 "Runs the Bailian CLI (bl) with its saved login. Blinky does not read or store its credentials." = "保存済みのログインで Bailian CLI（bl）を実行します。Blinky はその認証情報を読み取りも保存もしません。";
 "Uses the login the Bailian CLI already saved." = "Bailian CLI が既に保存しているログインを使います。";
+/* WorkBuddy */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "ブラウザからコピーしたものです。手動で貼り付ける場合は、www.workbuddy.cn へのリクエストの Cookie ヘッダーをコピーし、その後ろに同じリクエストの User-Agent ヘッダーを続けてください。この Mac に暗号化して保存されます。";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "「読み取る」を押すとブラウザから open-design.ai のサインインを読み取り、なければ Open Design アプリが ~/.amr に保存したログインを使います。どちらも open-design.ai にだけ送ります。";
 /* Nous Portal */
@@ -980,6 +993,19 @@
 
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "Kimi Open Platform のコンソール（国際版または中国版）で取得します。この Mac に暗号化して保存されます。";
+
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "trustedrouter.com で発行した推論用の API キーです。この Mac に暗号化して保存されます。";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "国際版コンソール cloud.siliconflow.com で取得します。この Mac に暗号化して保存されます。";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "ブラウザからコピーしたものです。手動で貼り付ける場合は、cloud.siliconflow.cn へのリクエストの Cookie ヘッダーをコピーしてください。この Mac に暗号化して保存されます。";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Tripo コンソールの API Keys ページで取得します。この Mac に暗号化して保存されます。";
+"%@ credits" = "%@ クレジット";
+"%@ credits, %@ reserved" = "%1$@ クレジット（保留中 %2$@）";
 
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "設定で入力したキーを使うか、codebuff CLI が ~/.config/manicode に保存したログインを読み取ります。キーチェーンの確認はありません。";
@@ -1616,8 +1642,6 @@
 "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "設定でサインインした Cursor アカウントを使います。ない場合は Cursor エディタが保存したログインを読み取ります。";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "~/.grok/auth.json に保存されたログインを読み取ります。キーチェーンの確認はありません。";
 "The address needs https://, unless the server is on your own network." = "サーバーが自分のネットワーク内にない場合、アドレスには https:// が必要です。";
-"Where you signed in. Changing it clears the session." = "サインインしたサイトです。変更するとセッションは消去されます。";
-"Where your key is from. Each site has its own." = "キーを発行したサイトです。キーはサイトごとに保存されます。";
 "An extension is a program you add that reports one account's usage. Blinky draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "拡張機能は自分で追加するプログラムで、1 つのアカウントの使用量を報告します。Blinky は出力をリングで表示し、オンにするまで実行せず、認証情報も渡しません。";
 "From pulse-extension.json. Blinky saves this extension's settings under it." = "pulse-extension.json の値です。設定はこの ID で保存されます。";
 "The app didn't save a quota Blinky can read on this Mac." = "App は Blinky が読み取れる利用枠をこの Mac に保存していません。";

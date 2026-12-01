@@ -30,6 +30,8 @@ struct UsageRingView: View {
     /// group, OpenCode a status other than `ok`. Reading it off the fraction
     /// instead is how the spent colour came to be shown only at 100%, and how
     /// a chosen colour came to survive a limit the user is blocked on.
+    /// Pass `UsageWindow.isSpent`; the ring does not work it out again from
+    /// the fraction, because a provider can call a limit at 100% usable.
     var isSpent: Bool = false
     /// Draw the arc as what is **left** rather than what is gone.
     ///
@@ -187,11 +189,11 @@ struct UsageRingView: View {
     @ViewBuilder
     private func secondRing(_ fraction: Double) -> some View {
         let used = min(max(fraction, 0), 1)
-        let spent = secondIsSpent || used >= 1
+        let spent = secondIsSpent
         let shown = showsRemaining && !spent ? 1 - used : used
         let colour = UsageTint.resolved(
             usedFraction: used,
-            isExhausted: spent,
+            isSpent: spent,
             warningAt: warningThreshold,
             scheme: ringColourScheme,
             chosenTint: chosenTint
@@ -218,10 +220,9 @@ struct UsageRingView: View {
 
     /// What the arc and the halo are drawn in.
     private var arcColour: Color {
-        let spent = isSpent || (usedFraction ?? 0) >= 1
         return UsageTint.resolved(
             usedFraction: usedFraction ?? 0,
-            isExhausted: spent,
+            isSpent: isSpent,
             warningAt: warningThreshold,
             scheme: ringColourScheme,
             chosenTint: chosenTint
@@ -244,7 +245,7 @@ struct UsageRingView: View {
         // least ink on screen, and on a top rail the figure beside it is off
         // by default. The colour is already right; this gives it something to
         // colour.
-        if isSpent || used >= 1 { return 1 }
+        if isSpent { return 1 }
         return showsRemaining ? 1 - used : used
     }
 

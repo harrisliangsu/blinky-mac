@@ -29,6 +29,8 @@
 "Setup help" = "Справка по настройке";
 "Connection diagnostics" = "Диагностика подключения";
 "Latest check" = "Последняя проверка";
+"Expanded" = "Развёрнуто";
+"Collapsed" = "Свёрнуто";
 "No completed check since launch." = "С момента запуска ни одна проверка не завершилась.";
 "Checked at" = "Время проверки";
 "Last successful reading" = "Последнее успешное получение данных";
@@ -505,6 +507,13 @@
 "%@ left." = "Осталось %@.";
 "This limit is spent." = "Лимит исчерпан.";
 "This limit has reset." = "Лимит сброшен.";
+"Before a weekly limit resets" = "Перед сбросом недельного лимита";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "За 1 день и за 1 час до сброса, если от лимита что-то осталось. Пока только для Codex.";
+"Before a limit reset credit expires" = "Перед истечением кредита на сброс лимита";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Blinky reads them on every Codex refresh." = "Codex: за 1 день и за 1 час до истечения каждого кредита. Пока это включено, Blinky читает кредиты при каждом обновлении Codex.";
+"%@ left. Resets in %@, at %@." = "Осталось %1$@. Сброс через %2$@ (%3$@).";
+"One expires in %@, at %@." = "Один кредит истекает через %1$@ (%2$@).";
+"%@ are about to expire, the first in %@, at %@." = "Скоро истекают кредиты: %1$@. Первый — через %2$@ (%3$@).";
 
 /* Settings sidebar search */
 "Search" = "Поиск";
@@ -727,6 +736,7 @@
 "Team credits" = "Кредиты команды";
 "Plan credits" = "Кредиты тарифа";
 "Dedicated credits" = "Целевые кредиты";
+"Reward credits" = "Бонусные кредиты";
 "Show each part of the credits" = "Показывать кредиты по частям";
 "Show credit amounts" = "Показывать число кредитов";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "В каждой строке карточки также указано число кредитов, например 5 843 / 6 000. На ленте остаются проценты.";
@@ -750,8 +760,9 @@
 "Reads your credits with your signed-in browser session." = "Узнаёт баланс кредитов через ваш сеанс в браузере.";
 "No Qoder session found. Sign in at %@ first." = "Сеанс Qoder не найден. Сначала войдите на %@.";
 "Site" = "Сайт";
-"Where you signed in. Changing it clears the saved session." = "Сайт, на котором выполнен вход. При смене сохранённый сеанс удаляется.";
-"Where your key is from. Each site keeps its own key." = "Сайт, на котором выдан ключ. Для каждого сайта хранится свой ключ.";
+"Where you signed in. Changing it clears the session." = "Сайт, на котором выполнен вход. При смене сеанс удаляется.";
+"Where your key is from. Each site has its own." = "Сайт, выдавший ключ. У каждого сайта свой ключ.";
+"Where you signed in. Each site keeps its own session." = "Сайт, на котором выполнен вход. У каждого сайта свой сеанс.";
 "Sign in to StepFun's platform in a browser to see usage." = "Войдите на платформу StepFun в браузере, чтобы видеть расход.";
 "StepFun's saved session expired. Sign in again in your browser." = "Сохранённый сеанс StepFun истёк. Войдите снова в браузере.";
 "No Step Plan on this StepFun account." = "У этого аккаунта StepFun нет Step Plan.";
@@ -895,6 +906,8 @@
 "Bailian CLI" = "Bailian CLI";
 "Runs the Bailian CLI (bl) with its saved login. Blinky does not read or store its credentials." = "Запускает Bailian CLI (bl) с сохранённым в нём входом. Blinky не читает и не хранит его учётные данные.";
 "Uses the login the Bailian CLI already saved." = "Использует вход, уже сохранённый Bailian CLI.";
+/* WorkBuddy */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "Скопировано из браузера. Чтобы вставить вручную, скопируйте заголовок Cookie запроса к www.workbuddy.cn, а после него — заголовок User-Agent того же запроса. Хранится в зашифрованном виде на этом Mac.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "По нажатию «Считать» берёт вход на open-design.ai из браузера, а иначе — вход, сохранённый приложением Open Design в ~/.amr. И то и другое отправляется только на open-design.ai.";
 /* Nous Portal */
@@ -908,6 +921,19 @@
 
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "Можно получить в консоли Kimi Open Platform — международной или китайской. Хранится в зашифрованном виде на этом Mac.";
+
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "API-ключ для запросов к моделям с trustedrouter.com. Хранится в зашифрованном виде на этом Mac.";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "Можно получить в международной консоли cloud.siliconflow.com. Хранится в зашифрованном виде на этом Mac.";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "Скопировано из браузера. Чтобы вставить вручную, скопируйте заголовок Cookie запроса к cloud.siliconflow.cn. Хранится в зашифрованном виде на этом Mac.";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Можно получить на странице API Keys в консоли Tripo. Хранится в зашифрованном виде на этом Mac.";
+"%@ credits" = "Кредитов: %@";
+"%@ credits, %@ reserved" = "Кредитов: %1$@, в резерве: %2$@";
 
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "Использует ключ, введённый в настройках, или читает данные входа, которые codebuff CLI сохранил в ~/.config/manicode. Доступ к связке ключей не запрашивается.";
@@ -1608,8 +1634,6 @@
 "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "Использует аккаунт Cursor, в который вы вошли в настройках, или вход, сохранённый редактором Cursor.";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "Читает данные входа из ~/.grok/auth.json. Доступ к связке ключей не запрашивается.";
 "The address needs https://, unless the server is on your own network." = "Адрес должен начинаться с https://, если сервер не в вашей сети.";
-"Where you signed in. Changing it clears the session." = "Сайт, на котором выполнен вход. При смене сеанс удаляется.";
-"Where your key is from. Each site has its own." = "Сайт, выдавший ключ. У каждого сайта свой ключ.";
 "An extension is a program you add that reports one account's usage. Blinky draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "Расширение — программа, которую вы добавляете сами, чтобы сообщать расход одного аккаунта. Blinky рисует её вывод кольцом, запускает только после включения и не даёт ей учётных данных.";
 "From pulse-extension.json. Blinky saves this extension's settings under it." = "Из pulse-extension.json. Под этим ID хранятся настройки.";
 "The app didn't save a quota Blinky can read on this Mac." = "Приложение не сохранило на этом Mac квоту, которую Blinky может прочитать.";

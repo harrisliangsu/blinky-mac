@@ -29,6 +29,8 @@
 "Setup help" = "설정 도움말";
 "Connection diagnostics" = "연결 진단";
 "Latest check" = "마지막 확인";
+"Expanded" = "펼쳐짐";
+"Collapsed" = "접힘";
 "No completed check since launch." = "실행한 뒤로 완료된 확인이 없습니다.";
 "Checked at" = "확인 시각";
 "Last successful reading" = "마지막으로 성공한 읽기";
@@ -514,6 +516,13 @@
 "%@ left." = "%@ 남음.";
 "This limit is spent." = "이 한도를 다 썼습니다.";
 "This limit has reset." = "이 한도가 초기화되었습니다.";
+"Before a weekly limit resets" = "주간 한도가 초기화되기 전";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "한도가 남아 있으면 초기화 1일 전과 1시간 전에 알립니다. 지금은 Codex만 지원합니다.";
+"Before a limit reset credit expires" = "한도 초기화 쿠폰이 만료되기 전";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Blinky reads them on every Codex refresh." = "Codex의 한도 초기화 쿠폰마다 만료 1일 전과 1시간 전에 알립니다. 켜 두면 Blinky가 Codex를 새로 고칠 때마다 쿠폰을 읽습니다.";
+"%@ left. Resets in %@, at %@." = "%1$@ 남음. %2$@ 후(%3$@)에 초기화됩니다.";
+"One expires in %@, at %@." = "1장이 %1$@ 후(%2$@)에 만료됩니다.";
+"%@ are about to expire, the first in %@, at %@." = "%1$@장이 곧 만료됩니다. 가장 먼저 만료되는 쿠폰은 %2$@ 후(%3$@)입니다.";
 
 /* Settings sidebar search */
 "Search" = "검색";
@@ -799,6 +808,7 @@
 "Team credits" = "팀 공유 크레딧";
 "Plan credits" = "요금제 크레딧";
 "Dedicated credits" = "전용 크레딧";
+"Reward credits" = "보상 크레딧";
 "Show each part of the credits" = "크레딧을 항목별로 표시";
 "Show credit amounts" = "크레딧 수량 표시";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "카드의 각 줄에 크레딧 수량도 표시합니다(예: 5,843 / 6,000). 레일에는 계속 비율을 표시합니다.";
@@ -822,8 +832,9 @@
 "Reads your credits with your signed-in browser session." = "로그인된 브라우저 세션으로 크레딧을 읽습니다.";
 "No Qoder session found. Sign in at %@ first." = "Qoder 세션을 찾지 못했습니다. 먼저 %@에 로그인하십시오.";
 "Site" = "사이트";
-"Where you signed in. Changing it clears the saved session." = "로그인한 사이트입니다. 바꾸면 저장된 세션이 지워집니다.";
-"Where your key is from. Each site keeps its own key." = "키를 발급받은 사이트입니다. 사이트마다 키가 따로 저장됩니다.";
+"Where you signed in. Changing it clears the session." = "로그인한 사이트입니다. 바꾸면 세션이 지워집니다.";
+"Where your key is from. Each site has its own." = "키를 발급받은 사이트입니다. 키는 사이트별로 저장됩니다.";
+"Where you signed in. Each site keeps its own session." = "로그인한 사이트입니다. 세션은 사이트별로 저장됩니다.";
 "Sign in to StepFun's platform in a browser to see usage." = "브라우저에서 StepFun 플랫폼에 로그인하면 사용량이 표시됩니다.";
 "StepFun's saved session expired. Sign in again in your browser." = "저장된 StepFun 세션이 만료되었습니다. 브라우저에서 다시 로그인하십시오.";
 "No Step Plan on this StepFun account." = "이 StepFun 계정에는 Step Plan이 없습니다.";
@@ -967,6 +978,8 @@
 "Bailian CLI" = "Bailian CLI";
 "Runs the Bailian CLI (bl) with its saved login. Blinky does not read or store its credentials." = "저장된 로그인으로 Bailian CLI(bl)를 실행합니다. Blinky는 그 자격 증명을 읽거나 저장하지 않습니다.";
 "Uses the login the Bailian CLI already saved." = "Bailian CLI가 이미 저장해 둔 로그인을 씁니다.";
+/* WorkBuddy */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "브라우저에서 복사한 값입니다. 직접 붙여 넣으려면 www.workbuddy.cn으로 보낸 요청의 Cookie 헤더를 복사하고, 그 뒤에 같은 요청의 User-Agent 헤더를 이어 붙이세요. 이 Mac에 암호화되어 저장됩니다.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "읽기를 누르면 브라우저에서 open-design.ai 로그인을 읽고, 없으면 Open Design 앱이 ~/.amr에 저장한 로그인을 읽습니다. 어느 쪽이든 open-design.ai에만 보냅니다.";
 /* Nous Portal */
@@ -980,6 +993,19 @@
 
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "Kimi Open Platform 콘솔(국제판 또는 중국판)에서 발급받습니다. 이 Mac에 암호화되어 저장됩니다.";
+
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "trustedrouter.com에서 발급한 추론용 API 키입니다. 이 Mac에 암호화되어 저장됩니다.";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "국제판 콘솔 cloud.siliconflow.com에서 발급받습니다. 이 Mac에 암호화되어 저장됩니다.";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "브라우저에서 복사한 값입니다. 직접 붙여 넣으려면 cloud.siliconflow.cn으로 보낸 요청의 Cookie 헤더를 복사하세요. 이 Mac에 암호화되어 저장됩니다.";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Tripo 콘솔의 API Keys 페이지에서 발급받습니다. 이 Mac에 암호화되어 저장됩니다.";
+"%@ credits" = "%@ 크레딧";
+"%@ credits, %@ reserved" = "%1$@ 크레딧 (보류 %2$@)";
 
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "설정에 입력한 키를 사용하거나 codebuff CLI가 ~/.config/manicode에 저장한 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
@@ -1616,8 +1642,6 @@
 "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "설정에서 로그인한 Cursor 계정을 사용합니다. 없으면 Cursor 편집기가 저장한 로그인을 읽습니다.";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "~/.grok/auth.json에 저장된 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
 "The address needs https://, unless the server is on your own network." = "서버가 내 네트워크 안에 있지 않으면 주소는 https://로 시작해야 합니다.";
-"Where you signed in. Changing it clears the session." = "로그인한 사이트입니다. 바꾸면 세션이 지워집니다.";
-"Where your key is from. Each site has its own." = "키를 발급받은 사이트입니다. 키는 사이트별로 저장됩니다.";
 "An extension is a program you add that reports one account's usage. Blinky draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "확장은 직접 추가하는 프로그램으로, 계정 하나의 사용량을 알려 줍니다. Blinky는 출력을 링으로 그리며, 켜기 전에는 실행하지 않고 인증 정보도 넘기지 않습니다.";
 "From pulse-extension.json. Blinky saves this extension's settings under it." = "pulse-extension.json의 값입니다. 설정은 이 ID로 저장됩니다.";
 "The app didn't save a quota Blinky can read on this Mac." = "앱이 이 Mac에 Blinky가 읽을 수 있는 할당량을 저장하지 않았습니다.";

@@ -29,6 +29,8 @@
 "Setup help" = "Setup help";
 "Connection diagnostics" = "Connection diagnostics";
 "Latest check" = "Latest check";
+"Expanded" = "Expanded";
+"Collapsed" = "Collapsed";
 "No completed check since launch." = "No completed check since launch.";
 "Checked at" = "Checked at";
 "Last successful reading" = "Last successful reading";
@@ -541,6 +543,13 @@
 "After a limit turns over: ribbons and a sound, named for the provider." = "After a limit turns over: ribbons and a sound, named for the provider.";
 "Also celebrate hourly quota resets" = "Also celebrate hourly quota resets";
 "Five-hour windows, not only the week or month." = "Five-hour windows, not only the week or month.";
+"Before a weekly limit resets" = "Before a weekly limit resets";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "1 day and 1 hour before, if some of it is left. Codex only for now.";
+"Before a limit reset credit expires" = "Before a limit reset credit expires";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Blinky reads them on every Codex refresh." = "Codex: 1 day and 1 hour before each one expires. While this is on, Blinky reads them on every Codex refresh.";
+"%@ left. Resets in %@, at %@." = "%@ left. Resets in %@, at %@.";
+"One expires in %@, at %@." = "One expires in %@, at %@.";
+"%@ are about to expire, the first in %@, at %@." = "%@ are about to expire, the first in %@, at %@.";
 
 /* Settings sidebar search */
 "Search" = "Search";
@@ -797,6 +806,7 @@
 "Team credits" = "Team credits";
 "Plan credits" = "Plan credits";
 "Dedicated credits" = "Dedicated credits";
+"Reward credits" = "Reward credits";
 "Show each part of the credits" = "Show each part of the credits";
 "Show credit amounts" = "Show credit amounts";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages.";
@@ -820,8 +830,9 @@
 "Reads your credits with your signed-in browser session." = "Reads your credits with your signed-in browser session.";
 "No Qoder session found. Sign in at %@ first." = "No Qoder session found. Sign in at %@ first.";
 "Site" = "Site";
-"Where you signed in. Changing it clears the saved session." = "Where you signed in. Changing it clears the saved session.";
-"Where your key is from. Each site keeps its own key." = "Where your key is from. Each site keeps its own key.";
+"Where you signed in. Changing it clears the session." = "Where you signed in. Changing it clears the session.";
+"Where your key is from. Each site has its own." = "Where your key is from. Each site has its own.";
+"Where you signed in. Each site keeps its own session." = "Where you signed in. Each site keeps its own session.";
 "Sign in to StepFun's platform in a browser to see usage." = "Sign in to StepFun's platform in a browser to see usage.";
 "StepFun's saved session expired. Sign in again in your browser." = "StepFun's saved session expired. Sign in again in your browser.";
 "No Step Plan on this StepFun account." = "No Step Plan on this StepFun account.";
@@ -965,6 +976,8 @@
 "Bailian CLI" = "Bailian CLI";
 "Runs the Bailian CLI (bl) with its saved login. Blinky does not read or store its credentials." = "Runs the Bailian CLI (bl) with its saved login. Blinky does not read or store its credentials.";
 "Uses the login the Bailian CLI already saved." = "Uses the login the Bailian CLI already saved.";
+/* WorkBuddy */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai.";
 /* Nous Portal */
@@ -978,6 +991,19 @@
 
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac.";
+
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "An inference API key from trustedrouter.com. Stored encrypted on this Mac.";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "From cloud.siliconflow.com, the international console. Stored encrypted on this Mac.";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac.";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "From the API Keys page of the Tripo console. Stored encrypted on this Mac.";
+"%@ credits" = "%@ credits";
+"%@ credits, %@ reserved" = "%1$@ credits, %2$@ reserved";
 
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt.";
@@ -1614,8 +1640,6 @@
 "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved.";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "Reads the login saved in ~/.grok/auth.json. No Keychain prompt.";
 "The address needs https://, unless the server is on your own network." = "The address needs https://, unless the server is on your own network.";
-"Where you signed in. Changing it clears the session." = "Where you signed in. Changing it clears the session.";
-"Where your key is from. Each site has its own." = "Where your key is from. Each site has its own.";
 "An extension is a program you add that reports one account's usage. Blinky draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "An extension is a program you add that reports one account's usage. Blinky draws its output as a ring, runs it only once you switch it on, and gives it no credentials.";
 "From pulse-extension.json. Blinky saves this extension's settings under it." = "From pulse-extension.json. Blinky saves this extension's settings under it.";
 "The app didn't save a quota Blinky can read on this Mac." = "The app didn't save a quota Blinky can read on this Mac.";

@@ -836,6 +836,15 @@ final class AppSettings {
         didSet { stepFunSiteChanged(from: oldValue) }
     }
 
+    /// Which site each profiled provider with `ProviderProfile.sites` is on,
+    /// keyed by provider, by the site's `id`. The same rules as `qoderSite`:
+    /// it decides where cookies are read from and where the request goes, and
+    /// changing it discards the saved session. A missing or unknown entry is
+    /// the profile's first site.
+    var profileSites: [String: String] {
+        didSet { profileSitesChanged(from: oldValue) }
+    }
+
     /// Which MiniMax site the key is from: `minimax.io` or `minimaxi.com`,
     /// one company's two storefronts and two accounts. It decides where the
     /// request goes and which key is used — each site keeps its own
@@ -1130,6 +1139,21 @@ final class AppSettings {
         didSet { regularResetLeadChanged(from: oldValue) }
     }
 
+    /// Say, 1 day and 1 hour before a weekly limit resets, that some of it is
+    /// still left — for the providers in `ResetReminderRule.weeklyProviders`
+    /// (Codex), per account. Off by default. Rules: `ResetReminderMemory`.
+    var alertsBeforeWeeklyReset = false {
+        didSet { alertsBeforeWeeklyResetChanged(from: oldValue) }
+    }
+
+    /// Say, 1 day and 1 hour before each of Codex's limit reset credits
+    /// expires, that it is about to. Off by default. While on, the credits are
+    /// read on every Codex refresh even with the card's row off
+    /// (`UsageStore.refreshCodexResetCredits`).
+    var alertsBeforeCreditExpiry = false {
+        didSet { alertsBeforeCreditExpiryChanged(from: oldValue) }
+    }
+
     // MARK: - Recap (AppSettings+Recap)
 
     /// The month whose recap was last announced, as `Recap.Period.key`
@@ -1219,6 +1243,7 @@ final class AppSettings {
         copilotShowsAmounts: Bool = false,
         stepFunSite: StepFunSite = Default.stepFunSite,
         minimaxSite: MiniMaxSite = Default.minimaxSite,
+        profileSites: [String: String] = [:],
         serverAddresses: [String: String] = [:],
         lowBalanceAlerts: [String: Double] = [:],
         enabledAccounts: Set<String> = Set(Provider.builtIn.map(\.rawValue)),
@@ -1285,6 +1310,7 @@ final class AppSettings {
         self.copilotShowsAmounts = copilotShowsAmounts
         self.stepFunSite = stepFunSite
         self.minimaxSite = minimaxSite
+        self.profileSites = profileSites
         self.serverAddresses = serverAddresses
         self.lowBalanceAlerts = lowBalanceAlerts
         self.enabledAccounts = enabledAccounts
@@ -1401,6 +1427,7 @@ final class AppSettings {
             copilotShowsAmounts: defaults.bool(forKey: Key.copilotShowsAmounts),
             stepFunSite: defaults.settingsChoice(Key.stepFunSite) ?? Default.stepFunSite,
             minimaxSite: defaults.settingsChoice(Key.minimaxSite) ?? Default.minimaxSite,
+            profileSites: defaults.dictionary(forKey: Key.profileSites) as? [String: String] ?? [:],
             serverAddresses: defaults.dictionary(forKey: Key.serverAddresses) as? [String: String] ?? [:],
             lowBalanceAlerts: defaults.dictionary(forKey: Key.lowBalanceAlerts) as? [String: Double] ?? [:],
             enabledAccounts: selection.enabledAccounts,

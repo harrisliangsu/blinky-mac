@@ -27,7 +27,7 @@ struct UsageTintTests {
     ) -> Color {
         UsageTint.color(
             for: used,
-            isExhausted: spent,
+            isSpent: spent,
             warningAt: warningAt.fraction,
             scheme: scheme
         )
@@ -62,7 +62,8 @@ struct UsageTintTests {
     @Test("Red alert colours a spent limit deep red, wherever the threshold sits")
     func redAlertSpentIsDeepRed() {
         #expect(Self.colour(0.1, warningAt: .ninety, spent: true) == .pulseExhausted)
-        #expect(Self.colour(1, warningAt: .ninety) == .pulseExhausted)
+        #expect(Self.colour(1, warningAt: .ninety, spent: true) == .pulseExhausted)
+        #expect(Self.colour(1, warningAt: .ninety) == .pulseWarning)
     }
 
     // MARK: Gradient
@@ -106,7 +107,8 @@ struct UsageTintTests {
         #expect(Self.colour(0.98, scheme: .quiet) == .pulseQuiet)
         // 2% remaining is 98% used — the screenshot's Codex ring.
         #expect(Self.colour(1 - 0.02, scheme: .quiet) == .pulseQuiet)
-        #expect(Self.colour(1, scheme: .quiet) == .pulseQuietDeep)
+        #expect(Self.colour(1, scheme: .quiet) == .pulseQuiet)
+        #expect(Self.colour(1, spent: true, scheme: .quiet) == .pulseQuietDeep)
         #expect(Self.colour(0.1, warningAt: .ninety, spent: true, scheme: .quiet) == .pulseQuietDeep)
 
         for used in Self.usages {
@@ -140,6 +142,22 @@ struct UsageTintTests {
         }
     }
 
+    /// The colour takes the window's verdict and does not work it out again
+    /// from the fraction: 100% that the provider calls usable is the warning
+    /// colour, and 100% from a provider that says nothing is still spent.
+    @Test("a full limit the provider calls usable is the warning colour, not spent")
+    func fullButUsable() {
+        var usable = UsageWindow(id: "limit", kind: .spend, scope: nil, usedFraction: 1,
+                                 windowSeconds: 86_400, resetsAt: nil)
+        #expect(usable.tint(warningAt: 0.9, scheme: .redAlert) == .pulseExhausted)
+        usable.reportsExhaustion = true
+        #expect(usable.tint(warningAt: 0.9, scheme: .redAlert) == .pulseWarning)
+        #expect(!usable.tint(warningAt: 0.9, scheme: .quiet).isPulseAlarmRed)
+        usable.isExhausted = true
+        #expect(usable.tint(warningAt: 0.9, scheme: .redAlert) == .pulseExhausted)
+        #expect(usable.tint(warningAt: 0.9, scheme: .gradient) == .pulseGradientPeak)
+    }
+
     @Test("the shipped defaults are Red alert at 75%")
     func defaultsAreRedAlert() {
         #expect(UsageTint.warningThreshold == 0.75)
@@ -155,7 +173,7 @@ struct UsageTintTests {
         #expect(
             UsageTint.resolved(
                 usedFraction: 0.1,
-                isExhausted: true,
+                isSpent: true,
                 warningAt: 0.75,
                 scheme: .redAlert,
                 chosenTint: blue
@@ -164,7 +182,7 @@ struct UsageTintTests {
         #expect(
             UsageTint.resolved(
                 usedFraction: 0.98,
-                isExhausted: false,
+                isSpent: false,
                 warningAt: 0.75,
                 scheme: .redAlert,
                 chosenTint: blue
@@ -173,7 +191,7 @@ struct UsageTintTests {
         #expect(
             UsageTint.resolved(
                 usedFraction: 1,
-                isExhausted: true,
+                isSpent: true,
                 warningAt: 0.75,
                 scheme: .gradient,
                 chosenTint: blue
@@ -182,7 +200,7 @@ struct UsageTintTests {
         #expect(
             UsageTint.resolved(
                 usedFraction: 1,
-                isExhausted: true,
+                isSpent: true,
                 warningAt: 0.75,
                 scheme: .quiet,
                 chosenTint: blue
@@ -191,7 +209,7 @@ struct UsageTintTests {
         #expect(
             !UsageTint.resolved(
                 usedFraction: 1,
-                isExhausted: true,
+                isSpent: true,
                 warningAt: 0.75,
                 scheme: .gradient,
                 chosenTint: nil

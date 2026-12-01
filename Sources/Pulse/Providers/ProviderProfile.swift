@@ -26,7 +26,13 @@ struct ProviderProfile: Sendable {
         case apiKey(optional: Bool)
         /// A browser session for `host`, read when the user presses Read and
         /// kept to the named cookies. The first name is the one that has to
-        /// be there for the session to count.
+        /// be there for the session to count. `ProviderProfile.wholeSession`
+        /// as the names is a session whose cookie nobody has named: every
+        /// cookie but the analytics ones is kept, by the deny list Qoder's
+        /// session needed first (`QoderCookie.analytics`). No names at all
+        /// keeps nothing, so Read finds nothing and only a pasted header
+        /// works (TypeSafe). For a provider with `sites`, this is the first
+        /// site's.
         case sessionCookie(host: String, cookies: [String])
         /// A sign-in a site keeps in a Chromium browser's `localStorage` rather
         /// than in a cookie, read when the user presses Read — the same reader
@@ -39,6 +45,32 @@ struct ProviderProfile: Sendable {
         case keyAndAddress
         /// Nothing pasted: the service reads a login its own app or CLI saved.
         case localLogin
+    }
+
+    /// One of the places a provider's account can live, for a provider that
+    /// runs the same service on more than one host — each its own sign-in,
+    /// read from its own host and sent only there. Chosen in Settings; the
+    /// first is the default. Each keeps its own session (`keySlot`).
+    struct Site: Sendable, Equatable, Identifiable {
+        /// What Settings stores. Never shown.
+        let id: String
+        /// The site's own name, left untranslated.
+        let name: String
+        /// Where the session's cookies are read from, as in `sessionCookie`.
+        let host: String
+        /// Where the reader signs in, named when no session was found.
+        let signIn: String
+        /// As in `sessionCookie`: the cookies kept, or `wholeSession`.
+        let cookies: [String]
+
+        /// Where this site's session is kept beside the provider's entry
+        /// (`APIKeyStore`). **Every site has its own, the first included.**
+        /// With one entry for all of them, a switch had to delete the old
+        /// session before the refresh it set off, and a store that could be
+        /// read but not written kept it, so the next refresh sent one
+        /// tenant's cookie to the other. A switch now writes nothing. The
+        /// provider's own entry is never read for a provider with sites.
+        var keySlot: String { id }
     }
 
     /// The product's name, left untranslated.
@@ -70,6 +102,13 @@ struct ProviderProfile: Sendable {
     /// A full-remainder expiry without grouped lots is the whole window's
     /// invalidation time, not merely the earliest expiry in a pooled balance.
     var expiresWholeBuckets = false
+    /// The hosts a `sessionCookie` provider's account can be on, when there
+    /// is more than one. Empty for every provider with one host.
+    var sites: [Site] = []
+    /// Whether the service turns a session away unless it comes with the
+    /// User-Agent of the browser it was signed in with, so the fetch is told
+    /// which browser that is (`ProfileContext.sessionBrowser`).
+    var sendsBrowserUserAgent = false
     /// `Docs/setup/<slug>.md`, which the in-app Setup help link opens.
     let setupSlug: String
     /// Presence-only hints for the chooser, relative to the home folder
@@ -89,8 +128,27 @@ struct ProfileContext: Sendable {
     let credential: String?
     /// For `keyAndAddress`, the address the reader entered.
     let serverAddress: String?
+    /// For a provider with `sites`, the one chosen in Settings.
+    var site: ProviderProfile.Site? = nil
+    /// For a provider that `sendsBrowserUserAgent`: the browser the saved
+    /// session came from (`sessionBrowser(saved:chosen:fallback:)`).
+    var sessionBrowser: BrowserCookies.Browser? = nil
 
     var account: AccountKey { AccountKey(provider) }
+
+    /// The browser whose User-Agent goes with the saved session: the one an
+    /// imported session was read from, so changing the default browser
+    /// later does not send Chrome's cookies as Safari. A pasted session, or
+    /// one saved before the browser was kept, has none, and gets the
+    /// browser a read would use now — the one chosen for the account, else
+    /// the default (`fallback`, asked only then).
+    static func sessionBrowser(
+        saved: String?,
+        chosen: BrowserCookies.Browser?,
+        fallback: () -> BrowserCookies.Browser?
+    ) -> BrowserCookies.Browser? {
+        ImportedSession.decode(saved)?.source ?? chosen ?? fallback()
+    }
 
     /// The one way a profiled fetch says it has nothing. Keeps the account and
     /// the reason together so no provider can file a failure under another.
@@ -100,6 +158,11 @@ struct ProfileContext: Sendable {
 }
 
 extension ProviderProfile {
+    /// The names that stand for "the whole session but its analytics
+    /// cookies". Not a cookie name anything can set — it has a space and
+    /// brackets in it — so it cannot collide with one.
+    static let wholeSession = ["(whole session)"]
+
     /// Keeps only the named cookies out of a browser's `name=value; …`
     /// header, and nothing at all if the first name is missing. What is not
     /// kept never leaves the process.
@@ -112,7 +175,11 @@ extension ProviderProfile {
     /// Names joined with `|` are alternatives, for a service whose session can
     /// sit under any one of several names. In the first entry that means any
     /// one of them is enough; every one of them is kept.
+    ///
+    /// `wholeSession` keeps every cookie but the analytics ones, for a
+    /// service whose session cookie nobody has named.
     static func keep(_ header: String, cookies names: [String]) -> String? {
+        if names == wholeSession { return try? QoderCookie.normalize(header) }
         guard let first = names.first else { return nil }
         let required = first.split(separator: "|").map(String.init)
         let patterns = names.flatMap { $0.split(separator: "|").map(String.init) }
@@ -166,6 +233,12 @@ enum ProfileHTTP {
     struct Reply: Sendable {
         let data: Data
         let status: Int
+        /// The reply's header fields, names lowercased. For the provider
+        /// whose answer is a header (SiliconFlow China's `x-subject-id`).
+        var headers: [String: String] = [:]
+
+        /// One header field's value, its name in any case.
+        func header(_ name: String) -> String? { headers[name.lowercased()] }
     }
 
     /// Sends `request` and returns the body of a 2xx reply, or the reason there
@@ -211,7 +284,11 @@ enum ProfileHTTP {
                 .recordedData(for: request, delegate: NoRedirects()),
               let http = response as? HTTPURLResponse
         else { return .failure(.unreachable) }
-        return .success(Reply(data: data, status: http.statusCode))
+        var headers: [String: String] = [:]
+        for case let (name as String, value as String) in http.allHeaderFields {
+            headers[name.lowercased()] = value
+        }
+        return .success(Reply(data: data, status: http.statusCode, headers: headers))
     }
 
     /// A GET with a bearer token, which is most of them.

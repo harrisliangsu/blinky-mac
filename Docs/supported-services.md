@@ -58,6 +58,7 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Factory** | Pasted API key | 5-hour, weekly and monthly limits (Standard and Premium on older billing); extra-usage balance |
 | <img src="icons/geminicli.svg" width="24" height="24" alt=""> | **Gemini CLI** | Its saved login, read only and never refreshed | Each model's quota. The login lasts about an hour, so it reads only while Gemini CLI is in use |
 | | **GitKraken AI** | Pasted token | Personal credits and the shared pool |
+| <img src="icons/helmcode.svg" width="24" height="24" alt=""> | **Helmcode** (Helmcode Cloud and NaN Builders) | Your signed-in dashboard session (Read), or a pasted `Cookie:` header; the site is chosen in Settings | Billing-period credits; on a plan metered in tokens, each model's cap |
 | <img src="icons/huggingface.svg" width="24" height="24" alt=""> | **Hugging Face** | Pasted token, or the one `hf auth login` saved | ZeroGPU quota |
 | | **Hyper** | Pasted API key | Hypercredit balance |
 | <img src="icons/ibm.svg" width="24" height="24" alt=""> | **IBM Bob** | Pasted API key | Bobcoins used against team budgets |
@@ -80,8 +81,12 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Raycast AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | AI credits and renewal date |
 | <img src="icons/replicate.svg" width="24" height="24" alt=""> | **Replicate** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Prepaid credit balance |
 | <img src="icons/sakana.svg" width="24" height="24" alt=""> | **Sakana AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | 5-hour and weekly limits |
+| <img src="icons/siliconcloud.svg" width="24" height="24" alt=""> | **SiliconFlow** | Pasted API key | Prepaid balance in USD, international platform (siliconflow.com) |
+| <img src="icons/siliconcloud.svg" width="24" height="24" alt=""> | **SiliconFlow (China)** (硅基流动) | Your signed-in console session at cloud.siliconflow.cn (Read), or a pasted `Cookie:` header | Prepaid balance in CNY, China platform (siliconflow.cn) |
 | | **Synthetic** | Pasted API key | 5-hour, weekly and search allowances |
 | | **T3 Chat** | Your signed-in browser session (Read), or a pasted `Cookie:` header | 4-hour window and monthly figure |
+| <img src="icons/tripo.svg" width="24" height="24" alt=""> | **Tripo** | Pasted API key | API credits left, and credits held for running tasks |
+| | **TrustedRouter** | Pasted API key | The key's spending limits (overall, daily, weekly, monthly) and what is left of each |
 | | **TypeSafe** | A pasted `Cookie:` header | Credit balance and plan |
 | <img src="icons/v0.svg" width="24" height="24" alt=""> | **v0** | Pasted API key | Billing allowance |
 | <img src="icons/venice.svg" width="24" height="24" alt=""> | **Venice** | Pasted API key | Balance, USD or DIEM |
@@ -89,6 +94,7 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Warp** | Pasted API key | Plan credits and add-on credits |
 | <img src="icons/windsurf.svg" width="24" height="24" alt=""> | **Windsurf** | windsurf.com's sign-in, read from a Chromium browser | Daily and weekly quota |
 | <img src="icons/xai.svg" width="24" height="24" alt=""> | **xAI API** | `TeamID:ManagementKey` pasted as one | A team's prepaid balance, as posted by xAI |
+| <img src="icons/workbuddy.svg" width="24" height="24" alt=""> | **WorkBuddy** | Your signed-in browser session (Read), sent with that browser's User-Agent; or a pasted `Cookie:` header with its `User-Agent` | Monthly credit allowance, and the reward credits inside it with their soonest expiry |
 | | **xKiro** | Pasted API key | 5-hour and weekly windows, daily free tokens and wallet |
 | | **Zed** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Edit predictions and the spending limit |
 | <img src="icons/zenmux.svg" width="24" height="24" alt=""> | **ZenMux** | Pasted management key | 5-hour and 7-day quotas, and balance |
