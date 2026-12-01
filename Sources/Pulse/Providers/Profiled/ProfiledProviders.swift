@@ -61,6 +61,12 @@ extension Provider {
         case .typeSafe: .typeSafe
         case .vercelAIGateway: .vercelAIGateway
         case .openDesign: .openDesign
+        case .trustedRouter: .trustedRouter
+        case .siliconFlow: .siliconFlow
+        case .tripo: .tripo
+        case .workBuddy: .workBuddy
+        case .helmcode: .helmcode
+        case .siliconFlowChina: .siliconFlowChina
         default: nil
         }
     }

@@ -818,7 +818,7 @@ private struct UsageDockItem: View {
         }
         return UsageTint.resolved(
             usedFraction: headline.usedFraction,
-            isExhausted: UsageTint.isSpent(headline),
+            isSpent: UsageTint.isSpent(headline),
             warningAt: warningThreshold,
             scheme: ringColourScheme,
             chosenTint: entry.tint

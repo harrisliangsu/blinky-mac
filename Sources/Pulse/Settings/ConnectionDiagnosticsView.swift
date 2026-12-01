@@ -11,6 +11,9 @@ struct ConnectionDiagnosticsView: View {
     let repair: (ConnectionRemedy) -> Void
 
     @State private var copied = false
+    /// Closed until somebody opens it: most visits to an account's settings
+    /// are not about a failing read. A step that would fix one stays shown.
+    @State private var expanded = false
     @State private var showsRouteChecks = false
     @State private var showsReplies = false
     @State private var copiedReplies = false
@@ -27,121 +30,164 @@ struct ConnectionDiagnosticsView: View {
 
     var body: some View {
         SettingsGroup(String.localized("Connection diagnostics")) {
-            SettingsRow(
-                String.localized("Latest check"),
-                subtitle: diagnostic.map { ConnectionDiagnostic.message($0.state) }
-                    ?? String.localized("No completed check since launch.")
-            ) {
-                Button(String.localized("Retry")) { store.refresh(account) }
-                    .disabled(store.isRefreshing || !settings.isEnabled(account))
+            // **The row is a button, as Card contents' is.** It used to open
+            // from a tap gesture, which no key reaches: with Retry the row's
+            // only button, the replies, Copy diagnostics and Setup help were
+            // out of reach of the keyboard and VoiceOver. Retry stays a
+            // button of its own, laid over the row rather than inside its
+            // label, so it is a separate stop that never toggles; the row
+            // keeps an invisible copy of it, so the chevron sits where it did.
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+            } label: {
+                SettingsRow(
+                    String.localized("Latest check"),
+                    subtitle: diagnostic.map { ConnectionDiagnostic.message($0.state) }
+                        ?? String.localized("No completed check since launch.")
+                ) {
+                    HStack(spacing: 10) {
+                        retry.focusable(false).hidden().accessibilityHidden(true)
+                        chevron
+                    }
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? String.localized("Expanded") : String.localized("Collapsed"))
+            .overlay(alignment: .trailing) {
+                HStack(spacing: 10) {
+                    retry
+                    chevron.hidden().accessibilityHidden(true)
+                }
+                .padding(.horizontal, 14)
             }
 
+            if expanded { details }
+            nextStep
+        }
+    }
+
+    private var retry: some View {
+        Button(String.localized("Retry")) { store.refresh(account) }
+            .disabled(store.isRefreshing || !settings.isEnabled(account))
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.tertiary)
+            .rotationEffect(.degrees(expanded ? 90 : 0))
+    }
+
+    @ViewBuilder private var details: some View {
+        SettingsRowDivider()
+        SettingsRow(String.localized("Checked at")) {
+            timestamp(diagnostic?.checkedAt)
+        }
+
+        SettingsRowDivider()
+        SettingsRow(String.localized("Last successful reading")) {
+            timestamp(diagnostic?.lastSuccessfulReadingAt ?? reading.observedAt)
+        }
+
+        SettingsRowDivider()
+        SettingsRow(
+            String.localized("Displayed figures"),
+            subtitle: reading.isCached
+                ? String.localized("Showing a saved reading; its original source is retained.")
+                : nil
+        ) {
+            Text(reading.origin?.title ?? String.localized("Source not recorded"))
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
+
+        if let diagnostic, !diagnostic.attempts.isEmpty {
             SettingsRowDivider()
-            SettingsRow(String.localized("Checked at")) {
-                timestamp(diagnostic?.checkedAt)
-            }
-
-            SettingsRowDivider()
-            SettingsRow(String.localized("Last successful reading")) {
-                timestamp(diagnostic?.lastSuccessfulReadingAt ?? reading.observedAt)
-            }
-
-            SettingsRowDivider()
-            SettingsRow(
-                String.localized("Displayed figures"),
-                subtitle: reading.isCached
-                    ? String.localized("Showing a saved reading; its original source is retained.")
-                    : nil
-            ) {
-                Text(reading.origin?.title ?? String.localized("Source not recorded"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-
-            if let diagnostic, !diagnostic.attempts.isEmpty {
-                SettingsRowDivider()
-                DisclosureGroup(isExpanded: $showsRouteChecks) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(Array(diagnostic.attempts.enumerated()), id: \.offset) { _, attempt in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(attempt.route.title).font(.system(size: 12, weight: .medium))
-                                Text(attempt.message)
-                                    .font(.system(size: 11)).foregroundStyle(.secondary)
-                            }
+            DisclosureGroup(isExpanded: $showsRouteChecks) {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(diagnostic.attempts.enumerated()), id: \.offset) { _, attempt in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(attempt.route.title).font(.system(size: 12, weight: .medium))
+                            Text(attempt.message)
+                                .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 8)
-                } label: {
-                    // On macOS only the chevron toggles a disclosure group;
-                    // the whole row has to, or clicking the title does nothing.
-                    Text(localized: "Route checks")
-                        .font(.system(size: 13))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            withAnimation(.easeInOut(duration: 0.2)) { showsRouteChecks.toggle() }
-                        }
                 }
-                .padding(14)
-            }
-
-            if let diagnostic, !diagnostic.responses.isEmpty {
-                SettingsRowDivider()
-                DisclosureGroup(isExpanded: $showsReplies) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(localized: "Credentials are hidden. A reply can show an email or balance, so it stays out of shared diagnostics.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        ForEach(Array(diagnostic.responses.enumerated()), id: \.offset) { _, entry in
-                            ServerReplyView(entry: entry)
-                        }
-                        Button(copiedReplies ? String.localized("Copied") : String.localized("Copy replies")) {
-                            NSPasteboard.general.clearContents()
-                            copiedReplies = NSPasteboard.general.setString(Self.repliesText(diagnostic.responses), forType: .string)
-                        }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+            } label: {
+                // On macOS only the chevron toggles a disclosure group;
+                // the whole row has to, or clicking the title does nothing.
+                Text(localized: "Route checks")
+                    .font(.system(size: 13))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.2)) { showsRouteChecks.toggle() }
                     }
+            }
+            .padding(14)
+        }
+
+        if let diagnostic, !diagnostic.responses.isEmpty {
+            SettingsRowDivider()
+            DisclosureGroup(isExpanded: $showsReplies) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(localized: "Credentials are hidden. A reply can show an email or balance, so it stays out of shared diagnostics.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(diagnostic.responses.enumerated()), id: \.offset) { _, entry in
+                        ServerReplyView(entry: entry)
+                    }
+                    Button(copiedReplies ? String.localized("Copied") : String.localized("Copy replies")) {
+                        NSPasteboard.general.clearContents()
+                        copiedReplies = NSPasteboard.general.setString(Self.repliesText(diagnostic.responses), forType: .string)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+            } label: {
+                Text(localized: "Server replies")
+                    .font(.system(size: 13))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 8)
-                } label: {
-                    Text(localized: "Server replies")
-                        .font(.system(size: 13))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            withAnimation(.easeInOut(duration: 0.2)) { showsReplies.toggle() }
-                        }
-                }
-                .padding(14)
-                .onChange(of: diagnostic.checkedAt) { copiedReplies = false }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.2)) { showsReplies.toggle() }
+                    }
             }
+            .padding(14)
+            .onChange(of: diagnostic.checkedAt) { copiedReplies = false }
+        }
 
-            if let reason, let remedy = ConnectionRemedy.forReason(reason, account: account), remedy != .retry {
-                SettingsRowDivider()
-                SettingsRow(String.localized("Next step"), subtitle: repairMessage ?? reason.message) {
-                    Button(remedy.title) { repair(remedy) }
-                        .disabled(isSigningIn)
-                }
-            } else if let repairMessage {
-                SettingsRowDivider()
-                SettingsRow(repairMessage) { EmptyView() }
+        SettingsRowDivider()
+        SettingsRow(
+            String.localized("Share diagnostics"),
+            subtitle: String.localized("Only source, status and timestamps; no account details or secrets.")
+        ) {
+            Button(copied ? String.localized("Copied") : String.localized("Copy diagnostics"), action: copyReport)
+        }
+
+        SettingsRowDivider()
+        SettingsRow(String.localized("Setup help")) {
+            Link(destination: ConnectionRemedy.helpURL(for: account.provider)) {
+                Text(localized: "Open")
             }
+        }
+    }
 
+    /// What would fix a failing read, shown open or closed.
+    @ViewBuilder private var nextStep: some View {
+        if let reason, let remedy = ConnectionRemedy.forReason(reason, account: account), remedy != .retry {
             SettingsRowDivider()
-            SettingsRow(
-                String.localized("Share diagnostics"),
-                subtitle: String.localized("Only source, status and timestamps; no account details or secrets.")
-            ) {
-                Button(copied ? String.localized("Copied") : String.localized("Copy diagnostics"), action: copyReport)
+            SettingsRow(String.localized("Next step"), subtitle: repairMessage ?? reason.message) {
+                Button(remedy.title) { repair(remedy) }
+                    .disabled(isSigningIn)
             }
-
+        } else if let repairMessage {
             SettingsRowDivider()
-            SettingsRow(String.localized("Setup help")) {
-                Link(destination: ConnectionRemedy.helpURL(for: account.provider)) {
-                    Text(localized: "Open")
-                }
-            }
+            SettingsRow(repairMessage) { EmptyView() }
         }
     }
 

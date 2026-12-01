@@ -29,6 +29,8 @@
 "Setup help" = "配置帮助";
 "Connection diagnostics" = "连接诊断";
 "Latest check" = "最近一次检查";
+"Expanded" = "已展开";
+"Collapsed" = "已折叠";
 "No completed check since launch." = "本次启动后尚未完成检查。";
 "Checked at" = "检查时间";
 "Last successful reading" = "最近一次成功读取";
@@ -541,6 +543,13 @@
 "After a limit turns over: ribbons and a sound, named for the provider." = "限额转过之后：全屏彩带和一声提示，并标出是哪一家。";
 "Also celebrate hourly quota resets" = "也庆祝小时额度重置";
 "Five-hour windows, not only the week or month." = "5 小时额度也会播放彩带，不只是周或月。";
+"Before a weekly limit resets" = "每周限额重置前";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "限额还没用完时，在重置前 1 天和 1 小时各提醒一次。目前仅支持 Codex。";
+"Before a limit reset credit expires" = "额度重置券到期前";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Blinky reads them on every Codex refresh." = "Codex 的每张额度重置券在到期前 1 天和 1 小时各提醒一次。开启后，Blinky 每次刷新 Codex 时都会读取重置券。";
+"%@ left. Resets in %@, at %@." = "还剩 %1$@，%2$@后（%3$@）重置。";
+"One expires in %@, at %@." = "有 1 张将在 %1$@后（%2$@）到期。";
+"%@ are about to expire, the first in %@, at %@." = "有 %1$@ 张即将到期，最早一张在 %2$@后（%3$@）。";
 
 /* 设置侧边栏搜索 */
 "Search" = "搜索";
@@ -797,6 +806,7 @@
 "Team credits" = "团队共享积分";
 "Plan credits" = "套餐积分";
 "Dedicated credits" = "专属积分";
+"Reward credits" = "奖励积分";
 "Show each part of the credits" = "分项显示积分";
 "Show credit amounts" = "显示积分数值";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "卡片上的每一行同时显示积分数，例如 5,843 / 6,000。胶囊上仍显示百分比。";
@@ -820,8 +830,9 @@
 "Reads your credits with your signed-in browser session." = "用浏览器里的登录信息读取积分。";
 "No Qoder session found. Sign in at %@ first." = "未找到 Qoder 的登录信息。请先在 %@ 登录。";
 "Site" = "站点";
-"Where you signed in. Changing it clears the saved session." = "即你登录时使用的站点。更改后会清除已保存的会话。";
-"Where your key is from. Each site keeps its own key." = "即密钥所属的站点。两个站点各自保存自己的密钥。";
+"Where you signed in. Changing it clears the session." = "你登录的站点。更改后清除已保存的登录信息。";
+"Where your key is from. Each site has its own." = "密钥所属的站点，各站点的密钥分开保存。";
+"Where you signed in. Each site keeps its own session." = "你登录的站点，各站点的登录信息分开保存。";
 "Sign in to StepFun's platform in a browser to see usage." = "在浏览器里登录阶跃星辰开放平台后才能看到用量。";
 "StepFun's saved session expired. Sign in again in your browser." = "阶跃星辰的登录信息已过期，请在浏览器里重新登录。";
 "No Step Plan on this StepFun account." = "这个阶跃星辰账号没有订阅 Step Plan。";
@@ -965,6 +976,8 @@
 "Bailian CLI" = "百炼 CLI";
 "Runs the Bailian CLI (bl) with its saved login. Blinky does not read or store its credentials." = "运行百炼 CLI（bl），沿用它已保存的登录。Blinky 不会读取或保存其中的凭据。";
 "Uses the login the Bailian CLI already saved." = "使用百炼 CLI 已保存的登录。";
+/* WorkBuddy */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "从浏览器复制。如要手动粘贴，先复制发往 www.workbuddy.cn 的某个请求的 Cookie 请求头，再在后面接上同一请求的 User-Agent 请求头。加密保存在本机。";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "按下「读取」时从浏览器读取你在 open-design.ai 的登录，否则读取 Open Design 应用保存在 ~/.amr 里的登录。两者都只发送给 open-design.ai。";
 /* Nous Portal */
@@ -978,6 +991,19 @@
 
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "在 Kimi 开放平台控制台（国际站或中国站）获取。加密保存在本机。";
+
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "在 trustedrouter.com 创建的推理 API key。加密保存在本机。";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "在国际站控制台 cloud.siliconflow.com 获取。加密保存在本机。";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "从浏览器复制。如要手动粘贴，请复制发往 cloud.siliconflow.cn 的某个请求的 Cookie 请求头。加密保存在本机。";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "在 Tripo 控制台的 API Keys 页面获取。加密保存在本机。";
+"%@ credits" = "%@ 积分";
+"%@ credits, %@ reserved" = "%1$@ 积分（冻结 %2$@）";
 
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "使用在设置里填入的 key，或读取 codebuff CLI 保存在 ~/.config/manicode 里的登录信息。无需钥匙串授权。";
@@ -1614,8 +1640,6 @@
 "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "使用你在设置中登录的 Cursor 账号；没有时读取 Cursor 编辑器保存的登录。";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "读取 ~/.grok/auth.json 里保存的登录信息。无需钥匙串授权。";
 "The address needs https://, unless the server is on your own network." = "地址需以 https:// 开头，局域网内的服务器除外。";
-"Where you signed in. Changing it clears the session." = "你登录的站点。更改后清除已保存的登录信息。";
-"Where your key is from. Each site has its own." = "密钥所属的站点，各站点的密钥分开保存。";
 "An extension is a program you add that reports one account's usage. Blinky draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "扩展是你添加的程序，报告一个账号的用量。Blinky 把其输出画成圆环，开启后才运行，且不提供任何凭据。";
 "From pulse-extension.json. Blinky saves this extension's settings under it." = "来自 pulse-extension.json。Blinky 按此 ID 保存扩展的设置。";
 "The app didn't save a quota Blinky can read on this Mac." = "应用没有在本机保存可读的额度。";

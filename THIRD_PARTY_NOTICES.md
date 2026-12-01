@@ -4,7 +4,8 @@
 
 Pulse bundles provider marks taken from [Lobe Icons](https://github.com/lobehub/lobe-icons)
 (each draws the same shape as the file of the same name in `@lobehub/icons-static-svg`
-1.95.1; path data is re-spaced so macOS's SVG renderer reads its arcs):
+1.95.1, or the version noted beside it; path data is re-spaced so macOS's SVG
+renderer reads its arcs):
 
 - `Sources/Pulse/Resources/alibabacloud.svg`
 - `Sources/Pulse/Resources/amp.svg`
@@ -50,15 +51,18 @@ Pulse bundles provider marks taken from [Lobe Icons](https://github.com/lobehub/
 - `Sources/Pulse/Resources/replicate.svg`
 - `Sources/Pulse/Resources/roocode.svg`
 - `Sources/Pulse/Resources/sakana.svg`
+- `Sources/Pulse/Resources/siliconcloud.svg`
 - `Sources/Pulse/Resources/stepfun.svg`
 - `Sources/Pulse/Resources/tencent.svg`
 - `Sources/Pulse/Resources/trae.svg`
+- `Sources/Pulse/Resources/tripo.svg`
 - `Sources/Pulse/Resources/unsloth.svg`
 - `Sources/Pulse/Resources/v0.svg`
 - `Sources/Pulse/Resources/venice.svg`
 - `Sources/Pulse/Resources/vercel.svg`
 - `Sources/Pulse/Resources/volcengine.svg`
 - `Sources/Pulse/Resources/windsurf.svg`
+- `Sources/Pulse/Resources/workbuddy.svg` (1.106.0)
 - `Sources/Pulse/Resources/xai.svg`
 - `Sources/Pulse/Resources/xiaomimimo.svg`
 - `Sources/Pulse/Resources/zai.svg`
@@ -92,9 +96,13 @@ SOFTWARE.
 
 ## Other marks
 
-`commandcode.svg`, `newapi.svg`, `sub2api.svg`, `v2ex.svg`, `opendesign.svg` and
-`extension.svg` in `Sources/Pulse/Resources` are not taken from Lobe Icons.
-`extension.svg` is Pulse's own. `opendesign.svg` is the mark from Open Design's
+`commandcode.svg`, `newapi.svg`, `sub2api.svg`, `v2ex.svg`, `opendesign.svg`,
+`dimagent.svg`, `helmcode.svg` and `extension.svg` in `Sources/Pulse/Resources`
+are not taken from Lobe Icons. `extension.svg` is Pulse's own. `dimagent.svg` is
+the mark from DimAgent's own favicon (`dimagent.cn/dimagent-favicon.svg`), without
+its tile. `helmcode.svg` is Helmcode's mark, with the path data CodexBar ships in
+`Sources/CodexBar/Resources/ProviderIcon-helmcode.svg`
+([steipete/CodexBar](https://github.com/steipete/CodexBar), MIT License). `opendesign.svg` is the mark from Open Design's
 own `apps/web/public/agent-icons/amr.svg` ([nexu-io/open-design](https://github.com/nexu-io/open-design),
 Apache License 2.0), drawn in one colour without its dark tile.
 
@@ -285,6 +293,46 @@ HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
 STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
 IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Zstandard
+
+Pulse bundles the decoder-only single-file build of
+[Zstandard](https://github.com/facebook/zstd) 1.5.7 (`Sources/CZstd`), which reads
+compressed transcripts. Zstandard is dual-licensed under BSD and GPLv2; Pulse uses
+it under the BSD License:
+
+```text
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## headroom

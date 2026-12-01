@@ -44,7 +44,7 @@ extension UsageWindow {
             previous.map { new.timeIntervalSince($0) > 60 } ?? false
         } ?? false
         switch kind {
-        case .credits, .sharedCredits, .planCredits, .dedicatedCredits: return movedOn
+        case .credits, .sharedCredits, .planCredits, .dedicatedCredits, .rewardCredits: return movedOn
         default: break
         }
         return movedOn || fraction - usedFraction >= 0.4
@@ -109,6 +109,13 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         /// with on the card.
         case planCredits
         case dedicatedCredits
+        /// The part of a credit allowance a platform gave away rather than
+        /// sold — WorkBuddy's 平台奖励积分 — reported beside the total it is
+        /// already inside. Granted piecemeal and **lapsing grant by grant**
+        /// rather than resetting, so it carries an expiry (`nextExpiry`) and
+        /// no reset. Its own kind so the card never reads it as a second
+        /// allowance to add to the first.
+        case rewardCredits
         case other(seconds: Int)
 
         /// Week and month always. Five-hour only when the reader switched
@@ -283,6 +290,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         reportsLength: Bool = true,
         estimate: Estimate? = nil,
         isExhausted: Bool = false,
+        reportsExhaustion: Bool = false,
         nextExpiry: Expiry? = nil,
         amounts: Amounts? = nil,
         label: String? = nil,
@@ -298,6 +306,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         self.reportsLength = reportsLength
         self.estimate = estimate
         self.isExhausted = isExhausted
+        self.reportsExhaustion = reportsExhaustion
         self.nextExpiry = nextExpiry
         self.amounts = amounts
         self.label = label
@@ -324,6 +333,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         resetsAt = try container.decodeIfPresent(Date.self, forKey: .resetsAt)
         reportsLength = try container.decodeIfPresent(Bool.self, forKey: .reportsLength) ?? true
         isExhausted = try container.decodeIfPresent(Bool.self, forKey: .isExhausted) ?? false
+        reportsExhaustion = try container.decodeIfPresent(Bool.self, forKey: .reportsExhaustion) ?? false
         nextExpiry = try container.decodeIfPresent(Expiry.self, forKey: .nextExpiry)
         amounts = try container.decodeIfPresent(Amounts.self, forKey: .amounts)
         label = try container.decodeIfPresent(String.self, forKey: .label)
@@ -352,6 +362,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         try container.encode(reportsLength, forKey: .reportsLength)
         try container.encodeIfPresent(estimate, forKey: .estimate)
         try container.encode(isExhausted, forKey: .isExhausted)
+        if reportsExhaustion { try container.encode(true, forKey: .reportsExhaustion) }
         try container.encodeIfPresent(nextExpiry, forKey: .nextExpiry)
         try container.encodeIfPresent(amounts, forKey: .amounts)
         try container.encodeIfPresent(label, forKey: .label)
@@ -359,7 +370,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, cycleID, kind, scope, usedFraction, windowSeconds, resetsAt
-        case reportsLength, isExhausted, estimate, nextExpiry, amounts, label
+        case reportsLength, isExhausted, reportsExhaustion, estimate, nextExpiry, amounts, label
         /// Written by 1.0.9 and earlier. Read, never written.
         case isEstimated
     }
@@ -389,8 +400,38 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
             windowSeconds: windowSeconds,
             resetsAt: resetsAt,
             reportsLength: reportsLength,
-            isExhausted: isExhausted
+            isExhausted: isExhausted,
+            reportsExhaustion: reportsExhaustion
         )
+    }
+
+    /// Whether `isExhausted` is the provider's verdict **both ways**: false
+    /// then means "still usable", even at 100%.
+    ///
+    /// Most readers only ever set `isExhausted` to true, so false means "said
+    /// nothing" and a figure at 100% has always read as spent. Some providers
+    /// say otherwise: TrustedRouter's alert-only budget stops nothing,
+    /// Helmcode's bought packs carry on past the plan, and WorkBuddy's reward
+    /// credits are a part of an allowance that may still have room. Only a
+    /// reader that knows sets this; the default keeps 100% meaning spent.
+    var reportsExhaustion: Bool = false
+
+    /// Whether a figure at 100% may be read as spent when the provider has
+    /// not said so. Not for a reader that gives its own verdict
+    /// (`reportsExhaustion`), and not for money (`.balance`, `.topUp`): their
+    /// denominator is Pulse's observation, the reader's own figure or a pack
+    /// that moves when one is bought, and only the provider's flag may call
+    /// them spent.
+    var fullMeansSpent: Bool {
+        !reportsExhaustion && kind != .balance && kind != .topUp
+    }
+
+    /// Spent, as the ring, the card, the menu and the notifications read it:
+    /// the provider's word, or 100% where `fullMeansSpent` allows it. The
+    /// figure itself is never changed — a usable limit at 100% still shows
+    /// 100%, in the warning colour rather than the spent one.
+    var isSpent: Bool {
+        isExhausted || (fullMeansSpent && usedFraction >= 1)
     }
 
     /// How much of this window has gone by, 0...1 — the other half of the
@@ -443,6 +484,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         case .sharedCredits: .localized("Team credits")
         case .planCredits: .localized("Plan credits")
         case .dedicatedCredits: .localized("Dedicated credits")
+        case .rewardCredits: .localized("Reward credits")
         // Days only when it is a whole number of them: rounded, 36 hours read
         // as a two-day limit. Never below an hour, which is the finest unit
         // anything here states.

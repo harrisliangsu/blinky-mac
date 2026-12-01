@@ -791,10 +791,24 @@ actor UsageLedgerReader {
     private var cached: [Provider: UsageLedger] = [:]
     private let home: URL
     private let cacheDirectory: URL?
+    /// Compressed rollouts that did not decode, by path: the stamp they had
+    /// and why. Not tried again until the file changes, and not persisted, so
+    /// a later launch (a library installed, a build that decodes more) tries
+    /// once more. Pruned to what the last scan listed.
+    private var undecodable: [Provider: [String: (stamp: FileCache.Stamp, reason: String)]] = [:]
 
     init(home: URL = URL(fileURLWithPath: NSHomeDirectory()), cacheDirectory: URL? = nil) {
         self.home = home
         self.cacheDirectory = cacheDirectory
+    }
+
+    /// What the last scan of `provider` could not read: one line per
+    /// compressed rollout that did not decode, naming the file and the
+    /// reason. Empty when everything listed was read.
+    func notes(for provider: Provider) -> [String] {
+        (undecodable[provider] ?? [:])
+            .map { "\(Self.fileName($0.key)): \($0.value.reason)" }
+            .sorted()
     }
 
     func ledger(
@@ -1002,29 +1016,52 @@ actor UsageLedgerReader {
 
         let roots = Self.roots(for: provider, home: home)
         var listed: [String: (file: URL, stamp: FileCache.Stamp)] = [:]
-        for file in Self.logFiles(in: roots) {
+        for file in Self.logFiles(in: roots, compressed: provider == .codex) {
             guard let stamp = FileCache.Stamp(file) else { continue }
             listed[file.path] = (file, stamp)
         }
+        // A compressed rollout that did not decode is not tried again until
+        // it changes. It is no copy of its rollout meanwhile: it is not read,
+        // and its name is not taken for a live one, so an earlier copy's
+        // counts are kept rather than dropped for it.
+        var failed = (undecodable[provider] ?? [:]).filter { listed[$0.key]?.stamp == $0.value.stamp }
+        listed = listed.filter { failed[$0.key] == nil }
         // **One copy of each Codex rollout.** Codex moves a session it
         // archives, but a copy can be left in both folders (restored from a
         // backup, or copied by hand); a session's own readings are added up,
-        // not claimed, so both copies counted in full. The longer copy is
-        // read: a rollout is only appended to, so it holds the shorter one's
-        // readings and any it went on to.
-        if provider == .codex { listed = Self.onePerRollout(listed) { $0.stamp.size } }
+        // not claimed, so both copies counted in full. Of plain copies only
+        // the longest is read: a rollout is only appended to, so it holds the
+        // shorter ones' readings and any it went on to. Archives are all read
+        // (each once, then cached), since a compressed size says nothing of
+        // the length; which copy counts is settled below by what each read.
+        if provider == .codex {
+            let plain = Self.onePerRollout(listed.filter { !Self.isCompressed($0.key) }) { $0.stamp.size }
+            listed = listed.filter { Self.isCompressed($0.key) || plain[$0.key] != nil }
+        }
         for (key, (file, stamp)) in listed {
             guard !Task.isCancelled else { return ([:], [:], [:]) }
-            if provider == .codex { names.insert(file.lastPathComponent) }
 
             // A log file is rewritten only by being appended to, so size and
             // modification date together are enough to know nothing changed.
-            if let known = cache.files.removeValue(forKey: key), known.stamp == stamp {
+            // A compressed rollout is written once, and keyed the same way
+            // by its own size and date, so it is decoded once.
+            let known = cache.files.removeValue(forKey: key)
+            if let known, known.stamp == stamp {
                 fresh[key] = known
             } else {
-                changed = true
-                let scanned = autoreleasepool { parse(file, provider: provider) }
+                let read = autoreleasepool { () -> Result<Scanned, DSHZstdDecoder.Failure> in
+                    Self.isCompressed(key) ? parseCompressed(file, provider: provider)
+                        : .success(parse(file, provider: provider))
+                }
                 guard !Task.isCancelled else { return ([:], [:], [:]) }
+                guard case let .success(scanned) = read else {
+                    // Counted nowhere. What an earlier, readable version of
+                    // the file counted stays in the cache, to be kept as gone.
+                    if case let .failure(failure) = read { failed[key] = (stamp, failure.description) }
+                    if let known { cache.files[key] = known }
+                    continue
+                }
+                changed = true
                 fresh[key] = FileCache.Entry(
                     stamp: stamp, days: scanned.days, title: scanned.title, cwd: scanned.cwd,
                     isReview: scanned.isReview ? true : nil,
@@ -1032,7 +1069,15 @@ actor UsageLedgerReader {
                     runningTotals: scanned.runningTotals.isEmpty ? nil : scanned.runningTotals
                 )
             }
+            if provider == .codex { names.insert(Self.rolloutName(key)) }
         }
+        undecodable[provider] = failed
+        // Of a plain copy and an archive of one rollout, the one that reached
+        // further counts (`Entry.reach`): an old plain copy put back from a
+        // backup holds less than the archive Codex made of the whole session,
+        // and a plain copy still being written holds more. The other stays in
+        // the cache under its own size and date, so it is not decoded again.
+        let counting = provider == .codex ? Self.onePerRollout(fresh) { $0.reach } : fresh
 
         // A transcript back where the archive kept it — at its path, or, for
         // Codex, under its name somewhere else — is read from the file again,
@@ -1040,7 +1085,7 @@ actor UsageLedgerReader {
         // cannot be another conversation's; Claude Code has same-named files
         // in different folders (`journal.jsonl`) and is matched by path only.
         if let kept = archive?.files {
-            let back = kept.keys.filter { fresh[$0] != nil || names.contains(Self.fileName($0)) }
+            let back = kept.keys.filter { fresh[$0] != nil || names.contains(Self.rolloutName($0)) }
             for path in back { archive?.files[path] = nil }
             archiveChanged = !back.isEmpty
         }
@@ -1054,14 +1099,14 @@ actor UsageLedgerReader {
         // after it; and one outside the folders this reader reads, which is no
         // transcript of this Mac's (a cache another home's scan wrote).
         var gone = !archives ? [:] : cache.files.filter { path, _ in
-            !names.contains(Self.fileName(path)) && archive?.files[path] == nil
+            !names.contains(Self.rolloutName(path)) && archive?.files[path] == nil
                 && Self.isInside(path, roots)
         }
         // Both copies of a rollout gone at once (cached before only one was
         // read) are kept as one, and not at all beside a copy already kept.
         if provider == .codex {
-            let keptNames = Set((archive?.files.keys).map { $0.map(Self.fileName) } ?? [])
-            gone = Self.onePerRollout(gone.filter { !keptNames.contains(Self.fileName($0.key)) }) { $0.stamp.size }
+            let keptNames = Set((archive?.files.keys).map { $0.map(Self.rolloutName) } ?? [])
+            gone = Self.onePerRollout(gone.filter { !keptNames.contains(Self.rolloutName($0.key)) }) { $0.reach }
         }
 
         // Each reply once, for the file it appeared in first — the original
@@ -1074,19 +1119,24 @@ actor UsageLedgerReader {
         // fork still follows the fork it came from. **Kept files go before all
         // of them**: what they counted was settled while they existed, and
         // their claims hold it.
-        let ordered = fresh.merging(gone) { live, _ in live }.map {
+        let ordered = counting.merging(gone) { live, _ in live }.map {
             (key: $0.key, entry: $0.value, first: $0.value.firstSlot ?? "", fork: $0.value.isFork)
         }.sorted { lhs, rhs in
             if lhs.fork != rhs.fork { return !lhs.fork }
             if lhs.first != rhs.first { return lhs.first < rhs.first }
-            let left = (lhs.key as NSString).lastPathComponent, right = (rhs.key as NSString).lastPathComponent
+            // By rollout name, so a compressed rollout takes the place its
+            // plain copy had.
+            let left = Self.rolloutName(lhs.key), right = Self.rolloutName(rhs.key)
             return left != right ? left < right : lhs.key < rhs.key
         }
         // An archive kept before then can hold both copies; the one that
-        // counted more is the whole session. Both stay in the file.
+        // counted more is the whole session, compressed or not. Both stay in
+        // the file.
         var kept = archive?.files ?? [:]
         if provider == .codex {
-            kept = Self.onePerRollout(kept) { $0.days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.total } } }
+            kept = Self.onePerRollout(kept) {
+                $0.days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.total } }
+            }
         }
         let keptClaims = Set(kept.values.flatMap { ClaimDigest.unpack($0.claims) })
         let keptTotals = Set(kept.values.flatMap { ClaimDigest.unpack($0.totals) })
@@ -1183,19 +1233,41 @@ actor UsageLedgerReader {
         (path as NSString).lastPathComponent
     }
 
-    /// One path per Codex rollout name: the one `size` makes largest, and of
-    /// equals the first path. A rollout's name carries its session id, so
-    /// two files of one name are copies of one session wherever they sit.
-    private static func onePerRollout<Value>(
-        _ entries: [String: Value], size: (Value) -> Int
+    /// Codex's archived form of a finished rollout: the same JSONL, zstd
+    /// compressed (`rollout-….jsonl.zst`).
+    static func isCompressed(_ path: String) -> Bool {
+        path.hasSuffix(".jsonl.zst")
+    }
+
+    /// A rollout's name, compressed or not: the file name without `.zst`. It
+    /// carries the session id, so a plain rollout and its archive share it.
+    static func rolloutName(_ path: String) -> String {
+        let name = fileName(path)
+        return isCompressed(name) ? String(name.dropLast(".zst".count)) : name
+    }
+
+    /// One path per Codex rollout name: the one `measure` makes largest; of
+    /// equals a plain copy, then the first path. A rollout's name carries its
+    /// session id, so two files of one name are copies of one session
+    /// wherever they sit.
+    ///
+    /// **Measure what was read when an archive is among them** (`Entry.reach`,
+    /// or what a kept copy counted): an archive's size on disk is compressed
+    /// and says nothing of its length. A size on disk compares plain copies.
+    private static func onePerRollout<Value, Measure: Comparable>(
+        _ entries: [String: Value], by measure: (Value) -> Measure
     ) -> [String: Value] {
-        var chosen: [String: (path: String, size: Int)] = [:]
+        var chosen: [String: (path: String, plain: Bool, measure: Measure)] = [:]
         for (path, value) in entries {
-            let name = fileName(path), own = size(value)
-            if let held = chosen[name], held.size > own || (held.size == own && held.path < path) { continue }
-            chosen[name] = (path, own)
+            let name = rolloutName(path), own = measure(value), plain = !isCompressed(path)
+            if let held = chosen[name] {
+                if held.measure != own { if held.measure > own { continue } }
+                else if held.plain != plain { if held.plain { continue } }
+                else if held.path < path { continue }
+            }
+            chosen[name] = (path, plain, own)
         }
-        return entries.filter { chosen[fileName($0.key)]?.path == $0.key }
+        return entries.filter { chosen[rolloutName($0.key)]?.path == $0.key }
     }
 
     /// One row per conversation, priced the same way the days are.
@@ -1287,7 +1359,7 @@ actor UsageLedgerReader {
             sessions.append(
                 UsageLedger.Session(
                     id: path,
-                    name: url.deletingPathExtension().lastPathComponent,
+                    name: (Self.rolloutName(path) as NSString).deletingPathExtension,
                     title: rollup.title,
                     isReview: rollup.isReview,
                     project: UsageProject(rollup.cwd)
@@ -1364,7 +1436,9 @@ actor UsageLedgerReader {
         }
     }
 
-    private static func logFiles(in roots: [URL]) -> [URL] {
+    /// Every `.jsonl` beneath the roots, and with `compressed` every
+    /// `.jsonl.zst` too (Codex's archived rollouts).
+    private static func logFiles(in roots: [URL], compressed: Bool) -> [URL] {
         var files: [URL] = []
         for root in roots {
             guard let walker = FileManager.default.enumerator(
@@ -1375,7 +1449,9 @@ actor UsageLedgerReader {
 
             while let file = autoreleasepool(invoking: { walker.nextObject() as? URL }) {
                 guard !Task.isCancelled else { return [] }
-                if file.pathExtension == "jsonl" { files.append(file) }
+                if file.pathExtension == "jsonl" || (compressed && isCompressed(file.lastPathComponent)) {
+                    files.append(file)
+                }
             }
         }
         return files
@@ -1469,6 +1545,25 @@ actor UsageLedgerReader {
              .zai, .glmCoding, .minimax, .copilot, .grok, .grokBot,
              .volcengine, .commandCode, .deepSeek, .devin, .xiaomiMiMo,
              .sub2api, .newAPI, .v2ex, .qoder, .stepFun, .pulseExtension: return Scanned()
+        }
+    }
+
+    /// An archived Codex rollout (`rollout-….jsonl.zst`), decoded as it is
+    /// parsed: the same lines through the same parser as the plain file, never
+    /// the whole transcript in memory (`LogLines(zstdAt:outcome:)`).
+    ///
+    /// **All or nothing.** An archive that is not zstd, is torn, reports a
+    /// zstd error or passes a ceiling is a failure, and what was parsed before
+    /// the break is thrown away: Codex writes the archive whole, so a short one
+    /// is not a rollout's account. Cancellation is no failure; the caller checks it.
+    func parseCompressed(_ file: URL, provider: Provider) -> Result<Scanned, DSHZstdDecoder.Failure> {
+        guard provider == .codex else { return .success(Scanned()) }
+        let outcome = LogLines.Outcome()
+        let scanned = parseCodex(LogLines(zstdAt: file, outcome: outcome))
+        switch outcome.failure {
+        case nil: return .success(scanned)
+        case let failure as DSHZstdDecoder.Failure: return .failure(failure)
+        case let other?: return .failure(.corrupt(String(describing: other)))
         }
     }
 
@@ -2124,6 +2219,24 @@ struct FileCache: Codable, Equatable {
 
         /// A Codex rollout forked from another session (`ScannedReply.fromFork`).
         var isFork: Bool { replies?.values.contains { $0.fromFork == true } ?? false }
+
+        /// How far a Codex rollout got: the readings it counted, then their
+        /// tokens. A rollout is only appended to, so of two copies of one
+        /// session the one that reached further holds the other's readings.
+        var reach: Reach {
+            let own = days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.total } }
+            let forked = replies?.values.reduce(0) { $0 + $1.tally.total } ?? 0
+            return Reach(readings: (runningTotals?.count ?? 0) + (replies?.count ?? 0), tokens: own + forked)
+        }
+
+        struct Reach: Comparable {
+            let readings: Int
+            let tokens: Int
+
+            static func < (lhs: Reach, rhs: Reach) -> Bool {
+                (lhs.readings, lhs.tokens) < (rhs.readings, rhs.tokens)
+            }
+        }
 
         /// The earliest quarter-hour with work in it.
         var firstSlot: String? {

@@ -13,8 +13,11 @@ extension UsageWindow {
     /// colour language, and a default here is how one ring on the panel comes
     /// to disagree with the one beside it — silently, and only for whoever
     /// moved the figure.
+    /// **`isSpent` is the caller's verdict** (`UsageWindow.isSpent`), not
+    /// worked out again here from the fraction: a limit the provider calls
+    /// usable at 100% is the warning colour, not the spent one.
     func tint(warningAt: Double, scheme: RingColourScheme) -> Color {
-        UsageTint.color(for: usedFraction, isExhausted: isExhausted, warningAt: warningAt, scheme: scheme)
+        UsageTint.color(for: usedFraction, isSpent: isSpent, warningAt: warningAt, scheme: scheme)
     }
 }
 
@@ -88,24 +91,26 @@ enum UsageTint {
 
     /// The scheme's colour for this reading. Red is produced only by
     /// Red alert — Gradient never climbs to it, and Quiet replaces the
-    /// alarm band with grey, so a spent, locked, or 98%-used limit
-    /// cannot go red.
+    /// alarm band with grey, so a spent limit cannot go red outside Red alert.
     ///
+    /// **`isSpent` is the caller's verdict** (`UsageWindow.isSpent`), not
+    /// worked out again here from the fraction: a limit the provider calls
+    /// usable at 100% is drawn in the warning colour, not the spent one.
     /// **No default for `scheme`.** Same reason `warningAt` has none: a
     /// default here is how one ring comes to disagree with the one beside it.
     static func color(
         for usedFraction: Double,
-        isExhausted: Bool = false,
+        isSpent: Bool = false,
         warningAt: Double,
         scheme: RingColourScheme
     ) -> Color {
         switch scheme {
         case .redAlert:
-            return redAlert(for: usedFraction, isExhausted: isExhausted, warningAt: warningAt)
+            return redAlert(for: usedFraction, isSpent: isSpent, warningAt: warningAt)
         case .gradient:
-            return gradient(for: usedFraction, isExhausted: isExhausted, warningAt: warningAt)
+            return gradient(for: usedFraction, isSpent: isSpent, warningAt: warningAt)
         case .quiet:
-            return quiet(for: usedFraction, isExhausted: isExhausted, warningAt: warningAt)
+            return quiet(for: usedFraction, isSpent: isSpent, warningAt: warningAt)
         }
     }
 
@@ -114,19 +119,21 @@ enum UsageTint {
     /// so a custom colour is never forced to alarm red by the scheme.
     static func resolved(
         usedFraction: Double,
-        isExhausted: Bool,
+        isSpent: Bool,
         warningAt: Double,
         scheme: RingColourScheme,
         chosenTint: Color?
     ) -> Color {
         let automatic = color(
             for: usedFraction,
-            isExhausted: isExhausted,
+            isSpent: isSpent,
             warningAt: warningAt,
             scheme: scheme
         )
         guard let chosenTint else { return automatic }
-        if scheme == .redAlert && (isExhausted || usedFraction >= 1) {
+        // Spent red wins only under Red alert, and only on the provider's
+        // verdict. A usable limit at 100% keeps a chosen tint.
+        if scheme == .redAlert && isSpent {
             return automatic
         }
         return chosenTint
@@ -134,16 +141,17 @@ enum UsageTint {
 
     /// Green below the threshold, red at or above it, spent deep red.
     /// No amber step — that was the 1.2.1 ladder Quiet could not opt out of.
-    private static func redAlert(for usedFraction: Double, isExhausted: Bool, warningAt: Double) -> Color {
-        if isExhausted || usedFraction >= 1 { return .pulseExhausted }
+    /// 100% is spent only when the caller says so.
+    private static func redAlert(for usedFraction: Double, isSpent: Bool, warningAt: Double) -> Color {
+        if isSpent { return .pulseExhausted }
         return usedFraction < warningAt ? .pulseGood : .pulseWarning
     }
 
     /// Green → yellow/amber → deeper amber/orange. The warning figure is the
     /// yellow→orange step, never a red one. Spent uses the top of the same
     /// climb.
-    private static func gradient(for usedFraction: Double, isExhausted: Bool, warningAt: Double) -> Color {
-        if isExhausted || usedFraction >= 1 { return .pulseGradientPeak }
+    private static func gradient(for usedFraction: Double, isSpent: Bool, warningAt: Double) -> Color {
+        if isSpent { return .pulseGradientPeak }
         switch usedFraction {
         case ..<cautionThreshold: return .pulseGood
         case ..<warningAt: return .pulseCaution
@@ -154,15 +162,15 @@ enum UsageTint {
     /// The same green band Red alert uses, with muted grey in place of
     /// alarm red. Healthy stays green — Quiet is not a grey wash of the
     /// whole rail. At or above the warning figure, or when spent, the
-    /// ring goes grey. Never red, never amber.
-    private static func quiet(for usedFraction: Double, isExhausted: Bool, warningAt: Double) -> Color {
-        if isExhausted || usedFraction >= 1 { return .pulseQuietDeep }
+    /// ring goes grey. Never red, never amber. Spent is the deeper grey;
+    /// a usable limit at 100% stays on the alarm step.
+    private static func quiet(for usedFraction: Double, isSpent: Bool, warningAt: Double) -> Color {
+        if isSpent { return .pulseQuietDeep }
         return usedFraction < warningAt ? .pulseGood : .pulseQuiet
     }
 
     static func isSpent(_ window: UsageWindow?) -> Bool {
-        guard let window else { return false }
-        return window.isExhausted || window.usedFraction >= 1
+        window?.isSpent ?? false
     }
 }
 

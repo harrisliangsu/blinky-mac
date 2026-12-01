@@ -53,12 +53,18 @@ final class ProviderCredentialModel {
             savedKey = ""
             return
         }
-        apiKey = APIKeyStore.key(for: shown, slot: settings.keySlot(for: account)) ?? ""
+        // An imported whole session is saved with each cookie's scope; the
+        // field shows its cookies as a header, which is what a reader can
+        // check or copy. Saving the field as it is changes nothing.
+        apiKey = APIKeyStore.key(for: shown, slot: settings.keySlot(for: account)).map(ImportedSession.shown) ?? ""
         savedKey = apiKey
     }
 
     /// Changing a site discards the saved session, which belongs to the other
     /// host; this is what follows the discard.
+    ///
+    /// Qoder's and StepFun's, which keep one session for both sites. A
+    /// profiled provider's sites keep one each (`siteChanged(for:)`).
     func forgetSession(of provider: Provider, for account: AccountKey) {
         sessionReadID = nil
         guard APIKeyStore.setKey(nil, for: provider) else { return }
@@ -67,6 +73,16 @@ final class ProviderCredentialModel {
         sessionMessage = nil
         store.loadAPIKeys()
         store.refresh(account)
+    }
+
+    /// A profiled provider's site changed. Each site keeps its own session,
+    /// so nothing is deleted: the field shows the new site's, and a browser
+    /// read still out is dropped, since what it finds is the other site's.
+    /// The store reloads its keys and refreshes through `onChange`.
+    func siteChanged(for account: AccountKey) {
+        sessionReadID = nil
+        sessionMessage = nil
+        seed(for: account)
     }
 
     /// Finds this provider's session in whichever browser signed in.
@@ -117,6 +133,9 @@ final class ProviderCredentialModel {
             // where Grok's pane described Antigravity's language server.
             let host: String
             let keep: @Sendable (String) -> String?
+            // Whether the session is saved with each cookie's scope and its
+            // browser (`ImportedSession`) rather than as one header.
+            var scoped = false
             if let written = account.provider.handWritten {
                 switch written {
                 case .ollamaCloud:
@@ -143,13 +162,23 @@ final class ProviderCredentialModel {
                     return
                 }
             } else {
-                // The profile names the host and the cookies worth keeping.
+                // The profile names the host and the cookies worth keeping —
+                // the chosen site's, for a provider with more than one.
                 guard case .sessionCookie(let profileHost, let cookies) = account.provider.profile?.credential
                 else { return }
-                host = profileHost
-                keep = { ProviderProfile.keep($0, cookies: cookies) }
+                let site = settings.profileSite(for: account.provider)
+                host = site?.host ?? profileHost
+                let kept = site?.cookies ?? cookies
+                keep = { ProviderProfile.keep($0, cookies: kept) }
+                // A whole session is every cookie for the host and its
+                // subdomains, so each one keeps where it may be sent. Named
+                // cookies are kept by name, as before.
+                scoped = kept == ProviderProfile.wholeSession
             }
 
+            // The chosen site's entry as the read starts, so what it finds is
+            // kept where that site's session goes and nowhere else.
+            let slot = settings.keySlot(for: account)
             let readID = UUID()
             sessionReadID = readID
             let found = await Task.detached(priority: .userInitiated) {
@@ -168,13 +197,16 @@ final class ProviderCredentialModel {
             sessionReadID = nil
 
             if let found {
-                guard APIKeyStore.setKey(found.header, for: account.provider) else { return }
+                let saved = scoped && !found.cookies.isEmpty
+                    ? ImportedSession(browser: found.browser, cookies: found.cookies).encoded() ?? found.header
+                    : found.header
+                guard APIKeyStore.setKey(saved, for: account.provider, slot: slot) else { return }
                 store.loadAPIKeys()
                 store.refresh(account)
                 // The keychain dialog may outlive the pane that opened it.
                 if navigation.pane == .account(account) {
-                    apiKey = found.header
-                    savedKey = found.header
+                    apiKey = ImportedSession.shown(saved)
+                    savedKey = apiKey
                     sessionMessage = String.localized("Read from \(found.browser.name).")
                 }
                 return
@@ -191,6 +223,7 @@ final class ProviderCredentialModel {
             }
 
             if navigation.pane == .account(account) {
+                let signIn = settings.profileSite(for: account.provider)?.signIn ?? host
                 // Named per provider for the same reason the switch above is
                 // exhaustive: a shared sentence would send somebody to the
                 // wrong site.
@@ -202,7 +235,7 @@ final class ProviderCredentialModel {
                 case .stepFun:
                     String.localized("No StepFun session found. Sign in at \(settings.stepFunSite.host) first.")
                 case _ where account.provider.profile != nil:
-                    String.localized("No session found. Sign in at \(host) first.")
+                    String.localized("No session found. Sign in at \(signIn) first.")
                 default:
                     String.localized("No Ollama session found. Sign in at ollama.com first.")
                 }
@@ -237,7 +270,7 @@ final class ProviderCredentialModel {
                     )
                 }.value
                 guard let found, let credential = ProviderProfile.storageCredential(from: found.values, keys: keys),
-                      APIKeyStore.setKey(credential, for: account.provider)
+                      APIKeyStore.setKey(credential, for: account.provider, slot: settings.keySlot(for: account))
                 else {
                     if navigation.pane == .account(account) {
                         let host = URL(string: origin)?.host() ?? origin
@@ -280,7 +313,7 @@ final class ProviderCredentialModel {
         switch provider {
         case .qoder: settings.qoderSite.host
         case .stepFun: settings.stepFunSite.host
-        default: nil
+        default: settings.profileSite(for: provider)?.host
         }
     }
 
