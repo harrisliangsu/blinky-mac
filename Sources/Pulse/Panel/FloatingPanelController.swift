@@ -347,7 +347,7 @@ final class FloatingPanelController {
         panel.orderFrontRegardless()
         placePanel()
         applyDisplayFollowing()
-        store.refreshCodexResetForecast()
+        store.refreshPublicResetAnnouncements()
     }
 
     func toggle() {

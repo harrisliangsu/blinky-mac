@@ -1,7 +1,7 @@
 import Foundation
 
-/// Polls Codex Resets while a Codex account is on the rail, or while the
-/// predicted-reset reminder is on.
+/// Polls each public feed while its provider is enabled on the rail.
+/// The Codex monitor also runs while its predicted-reset reminder is on.
 ///
 /// One in-flight request, then a sleep of whatever the last response asked
 /// for. Opening the panel, or a Codex usage refresh, wakes that sleep once
@@ -12,12 +12,14 @@ import Foundation
 @MainActor
 final class CodexResetMonitor {
     private let settings: AppSettings
+    private let source: ResetAnnouncementSource
     private let onUpdate: @MainActor (CodexResetStatus?) -> Void
     private let file: URL
 
     private var status: CodexResetStatus?
     private var etag: String?
     private var maxAge: TimeInterval?
+    private var retryUntil = Date.distantPast
     private var freshUntil = Date.distantPast
     private var fetchedAt = Date.distantPast
     private var sleepFor: TimeInterval = CodexResetSchedule.default
@@ -38,11 +40,13 @@ final class CodexResetMonitor {
 
     init(
         settings: AppSettings,
-        file: URL = PulseStorage.directory.appending(path: "codex-resets.json"),
+        file: URL? = nil,
+        source: ResetAnnouncementSource = .codex,
         onUpdate: @escaping @MainActor (CodexResetStatus?) -> Void
     ) {
         self.settings = settings
-        self.file = file
+        self.source = source
+        self.file = file ?? PulseStorage.directory.appending(path: "\(source.rawValue)-resets.json")
         self.onUpdate = onUpdate
     }
 
@@ -76,7 +80,9 @@ final class CodexResetMonitor {
     func poke() {
         guard interested, !inFlight else { return }
         let now = Date()
-        guard now >= freshUntil || CodexResetSchedule.lookIsDue(fetchedAt: fetchedAt, now: now) else { return }
+        guard now >= retryUntil,
+              now >= freshUntil || CodexResetSchedule.lookIsDue(fetchedAt: fetchedAt, now: now)
+        else { return }
         lookRequested = true
         sleeper?.cancel()
     }
@@ -111,8 +117,8 @@ final class CodexResetMonitor {
     }
 
     private var interested: Bool {
-        settings.remindsBeforePredictedReset
-            || settings.shownAccounts.contains { $0.provider == .codex }
+        (source == .codex && settings.remindsBeforePredictedReset)
+            || settings.shownAccounts.contains { $0.provider == source.provider }
     }
 
     private func run() async {
@@ -148,7 +154,7 @@ final class CodexResetMonitor {
         inFlight = true
         defer { inFlight = false }
         let previousMaxAge = maxAge
-        let reply = await CodexResetClient.fetch(etag: etag)
+        let reply = await CodexResetClient.fetch(etag: etag, source: source)
         switch reply.payload {
         case .parsed(let status):
             self.status = status
@@ -193,6 +199,7 @@ final class CodexResetMonitor {
         }
         sleepFor = wait
         freshUntil = now.addingTimeInterval(wait)
+        retryUntil = reply.retryAfter == nil ? .distantPast : freshUntil
     }
 
     private func load() {

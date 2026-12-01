@@ -6,6 +6,12 @@ Two routes, chosen in Settings → *Read usage from*: **Automatic** (the default
 
 The odd one out. Extra accounts are not supported, and cannot be without breaking Antigravity's terms (see [below](#the-oauth-route-is-off-limits)). `keepsLocalTranscripts` is false: it leaves no session files the history card can read, so history and the money estimate are left out rather than shown as zeroes. The activity mark is drawn from its conversation databases ([below](#activity-mark)).
 
+## Public reset announcements
+
+The Antigravity detail card shows the latest public reset announcement and an upcoming time or forecast window when [AllResets](https://allresets.com/zh-cn#tool-card-antigravity) reports one. Blinky reads the public [status API](https://allresets.com/api/docs), using only the Antigravity feed. A forecast window is not a confirmed time; a missing forecast is not a countdown. Blinky polls only while Antigravity is shown and enabled, and keeps the last successful snapshot if the feed is stale or unavailable.
+
+This is read-only. No Google credentials, account information, or local usage data is sent to AllResets. The public feed does not change personal quota, use reset cards, or trigger Codex's predicted-reset notifications. The existing 5-hour and weekly countdowns still come from the Antigravity account.
+
 ## The language server
 
 Antigravity starts a `language_server` of its own and talks to it over HTTPS on loopback. On this route **the figures exist only while something of Antigravity’s is running** — `.antigravityNotRunning` says that plainly rather than dressing it up as a failure. With Antigravity closed, the `agy` CLI is asked instead when it is installed (below).

@@ -52,7 +52,7 @@ struct FloatingUsagePanelContent: View {
         // or the poll — changed nothing on screen: 「暂无预测」 is what a nil
         // status and an empty prediction both say, so the Last reset branch
         // stayed out of the tree. The footer under it never moved.
-        let codexResetStatus = store.codexResetStatus
+        let resetStatus = store.resetAnnouncement(for: selectedUsage?.provider ?? .codex)
         // The rail is pinned to the trailing edge of a spacer that fills the
         // panel, as an overlay rather than a stack child: overlays keep their
         // ideal size instead of being squeezed by the space available, so the
@@ -160,8 +160,8 @@ struct FloatingUsagePanelContent: View {
                             openTokenSpend: openTokenSpend,
                             onTokenSpendFrame: onTokenSpendFrame,
                             onHeaderFrame: onHeaderFrame,
-                            codexReset: selected.provider == .codex ? codexResetStatus : nil,
-                            codexResets: selected.provider == .codex ? store : nil,
+                            resetAnnouncement: resetStatus,
+                            resetStore: store,
                             maxHeight: placement.cardRoom
                         )
                         .fixedSize()

@@ -1,10 +1,29 @@
 import Foundation
 
-/// Reads the public Codex Resets status document.
-///
-/// The same data the site's MCP server exposes, fetched over HTTP so Pulse
-/// does not have to run an MCP client. Rate limits, challenges and outages
-/// come back as a failed reply; the caller keeps whatever it last showed.
+/// Public reset announcements, not account quota or reset-card inventory.
+enum ResetAnnouncementSource: String, Sendable {
+    case codex, antigravity
+
+    var provider: Provider { self == .codex ? .codex : .antigravity }
+
+    var name: String { self == .codex ? "Codex Resets" : "AllResets" }
+
+    var site: URL {
+        switch self {
+        case .codex: CodexResetClient.site
+        case .antigravity: URL(string: "https://allresets.com/zh-cn#tool-card-antigravity")!
+        }
+    }
+
+    var endpoint: URL {
+        switch self {
+        case .codex: CodexResetClient.endpoint
+        case .antigravity: URL(string: "https://allresets.com/api/v1/status")!
+        }
+    }
+}
+
+/// Reads the public status documents over HTTP, without an account or MCP client.
 enum CodexResetClient {
     /// The public site. The card's link opens this. `endpoint` is the status
     /// document, and is not a page.
@@ -19,12 +38,13 @@ enum CodexResetClient {
     /// shorter, but the session never sends it, `If-None-Match` included.
     /// A scheduled time then keeps counting down after the announcement has
     /// already replaced it. The server can still answer 304.
-    static func request(etag: String?) -> URLRequest {
+    static func request(etag: String?, source: ResetAnnouncementSource = .codex) -> URLRequest {
         var request = URLRequest(
-            url: endpoint,
+            url: source.endpoint,
             cachePolicy: .reloadIgnoringLocalCacheData,
             timeoutInterval: 15
         )
+        if source == .antigravity { request.httpShouldHandleCookies = false }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Pulse", forHTTPHeaderField: "User-Agent")
         if let etag, !etag.isEmpty {
@@ -33,8 +53,12 @@ enum CodexResetClient {
         return request
     }
 
-    static func fetch(etag: String?, session: URLSession = NetworkSession.shared) async -> CodexResetReply {
-        let request = request(etag: etag)
+    static func fetch(
+        etag: String?,
+        session: URLSession = NetworkSession.shared,
+        source: ResetAnnouncementSource = .codex
+    ) async -> CodexResetReply {
+        let request = request(etag: etag, source: source)
 
         do {
             let (data, response) = try await session.data(for: request)
@@ -50,7 +74,7 @@ enum CodexResetClient {
                     headers[name] = number.stringValue
                 }
             }
-            return CodexResetReply.interpret(statusCode: http.statusCode, headers: headers, body: data)
+            return CodexResetReply.interpret(statusCode: http.statusCode, headers: headers, body: data, source: source)
         } catch {
             return CodexResetReply(payload: .failed, etag: nil, maxAge: nil, retryAfter: nil)
         }
