@@ -1,0 +1,65 @@
+name: Queue Blinky Mac 1.5.52
+
+on:
+  push:
+    branches: [diagnostics/blinky-mac-release-1.5.52]
+    paths: [.github/workflows/queue-mac-1.5.52.yml]
+
+permissions: {}
+concurrency:
+  group: queue-blinky-mac-1-5-52
+  cancel-in-progress: false
+
+jobs:
+  queue:
+    if: >-
+      github.repository == 'harrisliangsu/blinky-mac' && github.event.before == 'eda3a8ad5f84418ffb83bd27a815280b6e7a5fb5' && github.event.head_commit.message == 'ci: queue Blinky Mac 1.5.52 from verified main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    env:
+      RELEASE_SHA: eda3a8ad5f84418ffb83bd27a815280b6e7a5fb5
+      TAG: v1.5.52
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Queue the existing release workflow for the verified main commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          api() {
+            gh api -H 'Accept: application/vnd.github+json' \
+              -H 'X-GitHub-Api-Version: 2026-03-10' "$@"
+          }
+          repo="repos/$GITHUB_REPOSITORY"
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          api "$repo/git/commits/$GITHUB_SHA" |
+            jq -e --arg sha "$RELEASE_SHA" '.parents | length == 1 and .[0].sha == $sha' >/dev/null
+          test "$(api "$repo/git/ref/heads/main" --jq .object.sha)" = "$RELEASE_SHA"
+          version="$(api "$repo/contents/VERSION?ref=$RELEASE_SHA" --jq .content | base64 --decode)"
+          test "v$version" = "$TAG"
+          test "$(api "$repo/actions/workflows/release.yml" --jq .state)" = active
+
+          # Do not ever move an existing tag, or re-dispatch a release after a
+          # potentially accepted request. Inspect existing Actions first if a
+          # previous attempt left the correct tag without a reported run ID.
+          current="$(api "$repo/git/matching-refs/tags/$TAG" |
+            jq -c --arg ref "refs/tags/$TAG" '[.[] | select(.ref == $ref)]')"
+          if [ "$current" != '[]' ]; then
+            printf '%s\n' "$current" | jq -e --arg sha "$RELEASE_SHA" \
+              'length == 1 and .[0].object.type == "commit" and .[0].object.sha == $sha' >/dev/null
+            echo 'Immutable tag already points at the release commit; not dispatching again.'
+            exit 0
+          fi
+          api --method POST "$repo/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$RELEASE_SHA" >/dev/null
+          api "$repo/git/ref/tags/$TAG" |
+            jq -e --arg sha "$RELEASE_SHA" --arg ref "refs/tags/$TAG" \
+              '.ref == $ref and .object.type == "commit" and .object.sha == $sha' >/dev/null
+
+          # GITHUB_TOKEN pushes do not trigger another workflow. A documented
+          # workflow_dispatch event does. Use the tag for the workflow ref as
+          # well as its input so the run is pinned even if main advances.
+          jq -n --arg tag "$TAG" '{ref:$tag, inputs:{tag:$tag}}' |
+            api --method POST "$repo/actions/workflows/release.yml/dispatches" --input - |
+            jq -er 'select((.workflow_run_id | type) == "number") | .html_url' | tee -a "$GITHUB_STEP_SUMMARY"
