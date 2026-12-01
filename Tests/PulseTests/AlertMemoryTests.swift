@@ -1448,7 +1448,7 @@ struct AlertsThroughTheCacheTests {
         )
     }
 
-    private static func live(used: Double) -> ProviderUsage {
+    private static func live(used: Double, source: UsageRoute = .antigravityCLI) -> ProviderUsage {
         ProviderUsage(
             account: account,
             windows: [UsageWindow(
@@ -1464,7 +1464,7 @@ struct AlertsThroughTheCacheTests {
             state: .live,
             plan: nil,
             creditBalance: nil
-        )
+        ).recording(source)
     }
 
     private func alerts(
@@ -1486,8 +1486,8 @@ struct AlertsThroughTheCacheTests {
         )
     }
 
-    @Test("Quitting Antigravity is not an outage, however old the cached figures get")
-    func quittingIsNotAnOutage() async {
+    @Test("A background pass does not turn a manually refreshed CLI reading into an outage")
+    func waitingForManualCLIRefreshIsNotAnOutage() async {
         let cache = Self.cache()
         var memory = AlertMemory()
 
@@ -1495,16 +1495,33 @@ struct AlertsThroughTheCacheTests {
         let good = Self.live(used: 0.4)
         _ = alerts(&memory, shown: await cache.reconciled(good), raw: good)
 
-        // Now the app is closed. The service says so — a reason the rules
-        // deliberately spare — and the cache hands on those two-hour-old
-        // figures marked `.stale`, which is right for the panel and used to be
-        // read here as "the last few checks didn't get through".
-        let closed = ProviderUsage.unavailable(Self.account, reason: .antigravityNotRunning)
+        // CLI mode is selected, but a timer cannot start a new personal read.
+        // The two-hour-old, official CLI figures are still shown as stale.
+        let idle = ProviderUsage.unavailable(Self.account, reason: .antigravityManualRefresh)
         for _ in 1...6 {
-            let shown = await cache.reconciled(closed)
-            #expect(shown.state == .stale, "the cache should still be standing in")
-            #expect(alerts(&memory, shown: shown, raw: closed).isEmpty)
+            let shown = await cache.reconciled(idle)
+            #expect(shown.state == .stale)
+            #expect(shown.origin == .antigravityCLI)
+            #expect(alerts(&memory, shown: shown, raw: idle).isEmpty)
         }
+    }
+
+    @Test("A private desktop cache cannot substitute for an official CLI reading")
+    func rejectsOldPrivateCache() async {
+        let cache = Self.cache()
+        let legacy = Self.live(used: 0.7, source: .languageServer)
+        _ = await cache.reconciled(legacy)
+        #expect(await cache.lastReading(for: Self.account) == nil)
+        let idle = ProviderUsage.unavailable(Self.account, reason: .antigravityManualRefresh)
+        #expect(await cache.reconciled(idle).state == .unavailable(.antigravityManualRefresh))
+
+        let approved = Self.live(used: 0.4)
+        _ = await cache.reconciled(approved)
+        #expect(await cache.lastReading(for: Self.account)?.origin == .antigravityCLI)
+        #expect(await cache.reconciled(idle).state == .stale)
+
+        let optedOut = ProviderUsage.unavailable(Self.account, reason: .antigravityNotRunning)
+        #expect(await cache.reconciled(optedOut).state == optedOut.state)
     }
 
     @Test("A real outage behind the same cache still alerts")
@@ -1534,6 +1551,7 @@ struct AlertsThroughTheCacheTests {
         let now = Date()
         let good = ProviderUsage(account: Self.account, windows: sample.windows,
                                  observedAt: now, state: .live, plan: nil, creditBalance: nil)
+            .recording(.antigravityCLI)
         _ = await cache.reconciled(good)
         let down = ProviderUsage.unavailable(Self.account, reason: .unreachable)
         let shown = await cache.reconciled(down)

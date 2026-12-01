@@ -228,12 +228,13 @@ struct AntigravityCLITests {
         #expect(result.attempts == Self.closed.attempts)
     }
 
-    @Test("Antigravity offers automatic, the CLI and the desktop app, automatic by default")
+    @Test("Antigravity defaults to public resets and offers CLI only for personal quota")
     func offersItsRoutes() {
         let account = AccountKey(.antigravity)
         #expect(Provider.antigravity.hasSourceChoice)
         #expect(Provider.antigravity.soleRoute == nil)
-        #expect(UsageSource.options(for: account) == [.automatic, .tooling, .desktopApp])
+        #expect(UsageSource.options(for: account) == [.automatic, .tooling])
+        #expect(UsageSource.automatic.title(for: .antigravity) != UsageSource.automatic.title)
         #expect(UsageSource.tooling.title(for: .antigravity) != UsageSource.tooling.title)
     }
 
