@@ -474,6 +474,9 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     /// The inputs that actually exist now, which is what `present` is decided
     /// by and what the cache fingerprints.
     func stores(home: URL, environment: [String: String]) -> [URL] {
+        // Antigravity has no documented local transcript or Tokscale cache
+        // integration. Keep identifiers for old cache loads, but never scan.
+        guard self != .antigravity, self != .antigravityCLI, self != .antigravityIDE else { return [] }
         let existing = inputs(home: home, environment: environment)
             .filter { FileManager.default.fileExists(atPath: $0.path) }
 

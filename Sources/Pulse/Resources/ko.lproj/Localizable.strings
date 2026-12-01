@@ -1673,3 +1673,10 @@
 "Fluffy" = "털";
 "You have used Blinky for two weeks. If it has been useful, a star on GitHub helps others find it." = "Blinky를 사용하신 지 2주가 되었습니다. 도움이 되었다면 GitHub에서 Star를 눌러 주세요. 더 많은 사람이 Blinky를 알게 됩니다.";
 "Support Blinky on Afdian" = "Afdian에서 Blinky 후원하기";
+"Public resets only" = "공개 초기화만";
+"Shows public reset announcements without reading your account." = "계정에 접근하지 않고 공개 초기화 공지를 표시합니다.";
+"Sign in directly in the official agy CLI. Blinky reads the quota it reports." = "공식 agy CLI에서 직접 로그인하세요. Blinky는 CLI가 보고한 한도를 표시합니다.";
+"Enable CLI quota in Antigravity settings to see your limits." = "개인 한도를 보려면 Antigravity 설정에서 CLI를 선택하세요.";
+"Install the official agy CLI to read your quota." = "한도를 확인하려면 공식 agy CLI를 설치하세요.";
+"Run agy in your terminal and sign in there, then retry." = "터미널에서 agy를 실행해 로그인한 다음 다시 시도하세요.";
+"Click Refresh to read quota from the official agy CLI." = "공식 agy CLI에서 한도를 확인하려면 새로고침을 클릭하세요.";

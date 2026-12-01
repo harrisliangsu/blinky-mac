@@ -48,11 +48,15 @@ struct AccountLiveUsageGroup: View {
                                 .foregroundStyle(.secondary)
                         }
 
-                        Button(String.localized("Refresh")) { store.refresh(account) }
+                        Button(String.localized("Refresh")) {
+                            if account.provider == .antigravity { store.refreshAntigravityQuota() }
+                            else { store.refresh(account) }
+                        }
                             // Any pass, not just this account.provider's: during a
                             // background one the press would only queue, with
                             // nothing on screen to say so.
-                            .disabled(store.isRefreshing)
+                            .disabled(store.isRefreshing
+                                      || (account.provider == .antigravity && store.isReadingAntigravityQuota))
                     }
                 }
 

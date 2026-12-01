@@ -143,23 +143,17 @@ struct AntigravityCLITests {
         }
     }
 
-    @Test("The CLI is asked for /usage alone, with its log kept out of the user's")
+    @Test("Only the documented read-only CLI command is invoked")
     func arguments() {
-        #expect(AntigravityUsageService.cliArguments == ["--log-file", "/dev/null", "-p", "/usage", "--output-format", "json"])
+        #expect(AntigravityUsageService.cliArguments == ["-p", "/usage", "--output-format", "json"])
     }
 
-    @Test("A usage probe tells agy not to open a browser")
-    func quietEnvironment() {
-        let environment = AntigravityUsageService.cliEnvironment(binary: URL(fileURLWithPath: "/tmp/agy"))
-        #expect(environment["AGY_CLI_NONINTERACTIVE_HEADLESS"] == "1")
-        #expect(environment["AGY_CLI_INTERACTIVE_HEADLESS"] == "1")
-        #expect(environment["BROWSER"] == "none")
-        #expect(environment["CI"] == "1")
-        let login = AntigravityLoginTranscript.loginEnvironment
-        #expect(login["AGY_CLI_INTERACTIVE_HEADLESS"] == "1")
-        #expect(login["BROWSER"] == "none")
-        #expect(login["CI"] == nil)
-        #expect(login["AGY_CLI_NONINTERACTIVE_HEADLESS"] == nil)
+    @Test("A usage probe does not add private headless overrides")
+    func usageEnvironment() {
+        let environment = AntigravityUsageService.cliEnvironment(
+            binary: URL(fileURLWithPath: "/tmp/agy"), inherited: [:]
+        )
+        #expect(environment.keys.sorted() == ["PATH"])
     }
 
     @Test("A sign-in prompt is not read as a broken usage reply")
@@ -234,12 +228,13 @@ struct AntigravityCLITests {
         #expect(result.attempts == Self.closed.attempts)
     }
 
-    @Test("Antigravity offers automatic, the CLI and the desktop app, automatic by default")
+    @Test("Antigravity defaults to public resets and offers CLI only for personal quota")
     func offersItsRoutes() {
         let account = AccountKey(.antigravity)
         #expect(Provider.antigravity.hasSourceChoice)
         #expect(Provider.antigravity.soleRoute == nil)
-        #expect(UsageSource.options(for: account) == [.automatic, .tooling, .desktopApp])
+        #expect(UsageSource.options(for: account) == [.automatic, .tooling])
+        #expect(UsageSource.automatic.title(for: .antigravity) != UsageSource.automatic.title)
         #expect(UsageSource.tooling.title(for: .antigravity) != UsageSource.tooling.title)
     }
 

@@ -178,7 +178,7 @@ actor UsageCache {
             .sessionMissing, .localLoginMissing, .localAppMissing,
             // An IDE that stopped writing its quota would otherwise keep the
             // last one it wrote on screen, stale, for good.
-            .localQuotaUnsaved].contains(reason) {
+            .localQuotaUnsaved, .antigravityNotRunning, .antigravitySignInRequired].contains(reason) {
             return fetched
         }
 
@@ -272,7 +272,9 @@ actor UsageCache {
     }
 
     private func reading(for account: AccountKey) -> ProviderUsage? {
-        guard let stored = load()[account.id] else { return nil }
+        guard let stored = load()[account.id],
+              account.provider != .antigravity || stored.origin == .antigravityCLI
+        else { return nil }
 
         var restored = ProviderUsage(
             account: account,

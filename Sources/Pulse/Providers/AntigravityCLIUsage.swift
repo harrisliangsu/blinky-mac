@@ -5,9 +5,8 @@ import AppKit
 ///
 /// `agy -p "/usage" --output-format json` answers the read-only `/usage`
 /// command without starting an agent turn, spending quota or leaving a
-/// conversation behind, and its `command.data` carries the same groups and
-/// buckets as the language server's `RetrieveUserQuotaSummary` — the same
-/// bucket ids, windows, remaining fractions and reset times, in snake case.
+/// conversation behind. Its `command.data` carries groups and buckets with
+/// stable ids, windows, remaining fractions and reset times.
 /// Measured on 2026-10-14 with `agy` 1.3.5; see
 /// [Docs/providers/antigravity.md](../../Docs/providers/antigravity.md).
 ///
@@ -40,7 +39,7 @@ extension AntigravityUsageService {
     /// `--log-file /dev/null` because each run otherwise writes a new log file
     /// and repoints the CLI's `cli.log` link at it, away from the log of the
     /// session the user is actually running.
-    static let cliArguments = ["--log-file", "/dev/null", "-p", "/usage", "--output-format", "json"]
+    static let cliArguments = ["-p", "/usage", "--output-format", "json"]
 
     /// A run took 8.5 seconds when measured, most of it the CLI's own
     /// eligibility check over the network.
@@ -82,18 +81,11 @@ extension AntigravityUsageService {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.GeminiMacOS")
     }
 
-    /// The environment a usage probe gives `agy`.
-    ///
-    /// The quiet variables are the whole point. Without them a signed-out
-    /// CLI on this Mac opens the system browser and waits for a code, and
-    /// the probe's standard input is closed, so the code cannot be typed
-    /// and the next refresh opens another window. See `AntigravityLogin`.
-    static func cliEnvironment(binary: URL) -> [String: String] {
-        var environment = BoundedProcess.environment(leading: binary, over: BoundedProcess.inheritedEnvironment)
-        for (key, value) in AntigravityLoginTranscript.quietEnvironment {
-            environment[key] = value
-        }
-        return environment
+        /// No undocumented auth switches. The official CLI handles its own
+    /// sign-in and returns an error for a non-interactive session.
+    static func cliEnvironment(binary: URL, inherited: [String: String] = BoundedProcess.inheritedEnvironment)
+        -> [String: String] {
+        BoundedProcess.environment(leading: binary, over: inherited)
     }
 
     static func askCLI(_ binary: URL) async -> CLIAnswer {

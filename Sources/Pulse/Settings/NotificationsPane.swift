@@ -476,7 +476,7 @@ struct NotificationsPane: View {
                 _ = await alerts.requestAuthorizationIfNeeded()
             }
             store.syncAdvanceReminders()
-            store.refreshCodexResetForecast()
+            store.refreshPublicResetAnnouncements()
         }
     }
 

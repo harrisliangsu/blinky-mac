@@ -88,17 +88,44 @@ struct CodexResetStatus: Equatable, Sendable, Codable {
     /// (`.empty`), not a parse failure — the caller keeps its previous copy
     /// only when this returns nil. `latest_reset` may still be present on
     /// that empty prediction.
-    static func parse(_ data: Data) -> CodexResetStatus? {
+    static func parse(_ data: Data, source: ResetAnnouncementSource = .codex) -> CodexResetStatus? {
         guard
             let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let body = root["data"] as? [String: Any]
+            let raw = root["data"] as? [String: Any]
         else { return nil }
 
-        return CodexResetStatus(
+        let body: [String: Any]
+        switch source {
+        case .codex:
+            body = raw
+        case .antigravity:
+            // Top-level latest_reset may belong to Codex or Claude Code. Treat
+            // missing/broken provider data as failure, not as an empty schedule.
+            guard let providers = raw["providers"] as? [String: Any],
+                  let provider = providers["antigravity"] as? [String: Any],
+                  let upstream = provider["upstream"] as? [String: Any],
+                  upstream["ok"] as? Bool == true,
+                  upstream["stale"] as? Bool == false,
+                  provider["scheduled_reset"] != nil,
+                  provider["active_watch"] != nil,
+                  provider["latest_reset"] != nil
+            else { return nil }
+            body = provider
+        }
+
+        var status = CodexResetStatus(
             scheduled: scheduled(body["scheduled_reset"]),
             watch: watch(body["active_watch"]),
             latest: latest(body["latest_reset"])
         )
+        if source == .antigravity {
+            // The live feed uses "unspecified"; that is not a user-facing
+            // category. A Codex inventory label is not an Antigravity type.
+            if status.scheduled?.resetType != "regular" { status.scheduled?.resetType = nil }
+            if status.watch?.resetType != "regular" { status.watch?.resetType = nil }
+            if status.latest?.resetType != "regular" { status.latest?.resetType = "" }
+        }
+        return status
     }
 
     private static func scheduled(_ value: Any?) -> Scheduled? {
@@ -631,7 +658,13 @@ struct CodexResetReply: Equatable, Sendable {
     var maxAge: TimeInterval?
     var retryAfter: TimeInterval?
 
-    static func interpret(statusCode: Int, headers: [String: String], body: Data, now: Date = Date()) -> CodexResetReply {
+    static func interpret(
+        statusCode: Int,
+        headers: [String: String],
+        body: Data,
+        now: Date = Date(),
+        source: ResetAnnouncementSource = .codex
+    ) -> CodexResetReply {
         let fields = Dictionary(uniqueKeysWithValues: headers.map { ($0.key.lowercased(), $0.value) })
         let etag = fields["etag"]
         let maxAge = CodexResetSchedule.maxAge(from: fields["cache-control"])
@@ -641,7 +674,7 @@ struct CodexResetReply: Equatable, Sendable {
         case 304:
             return CodexResetReply(payload: .notModified, etag: etag, maxAge: maxAge, retryAfter: nil)
         case 200:
-            guard let status = CodexResetStatus.parse(body) else {
+            guard let status = CodexResetStatus.parse(body, source: source) else {
                 return CodexResetReply(payload: .failed, etag: nil, maxAge: nil, retryAfter: nil)
             }
             return CodexResetReply(payload: .parsed(status), etag: etag, maxAge: maxAge, retryAfter: nil)

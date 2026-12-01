@@ -1673,3 +1673,10 @@
 "Fluffy" = "毛絨";
 "You have used Blinky for two weeks. If it has been useful, a star on GitHub helps others find it." = "你已使用 Blinky 兩週。如果覺得有用，歡迎在 GitHub 上按個 Star，幫助更多人找到 Blinky。";
 "Support Blinky on Afdian" = "在愛發電支持 Blinky";
+"Public resets only" = "僅公共重置";
+"Shows public reset announcements without reading your account." = "顯示公共重置公告，不讀取你的帳號。";
+"Sign in directly in the official agy CLI. Blinky reads the quota it reports." = "請直接在官方 agy CLI 中登入。Blinky 讀取它回報的用量額度。";
+"Enable CLI quota in Antigravity settings to see your limits." = "在 Antigravity 設定中選擇 CLI，即可查看個人用量額度。";
+"Install the official agy CLI to read your quota." = "請安裝官方 agy CLI 以讀取個人用量額度。";
+"Run agy in your terminal and sign in there, then retry." = "請在終端機執行 agy 並登入，然後重試。";
+"Click Refresh to read quota from the official agy CLI." = "點擊「重新整理」，由官方 agy CLI 讀取個人用量額度。";

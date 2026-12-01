@@ -272,6 +272,28 @@ final class UsageStore {
 
     /// The public Codex Resets status, when a fetch or the disk cache has one.
     private(set) var codexResetStatus: CodexResetStatus?
+    private(set) var antigravityResetStatus: CodexResetStatus?
+    private var antigravityResets: CodexResetMonitor?
+    private(set) var isReadingAntigravityQuota = false
+
+    /// Only called by a deliberate Refresh click. Full passes and settings
+    /// changes still read the anonymous reset feed, but cannot run agy.
+    func refreshAntigravityQuota() {
+        let account = AccountKey(.antigravity)
+        refreshPublicResetAnnouncements()
+        guard settings.isEnabled(account), settings.source(for: account) == .tooling,
+              !isReadingAntigravityQuota
+        else { return }
+        isReadingAntigravityQuota = true
+        Task {
+            defer { isReadingAntigravityQuota = false }
+            let reading = await AntigravityUsageService().fetch(source: .tooling, explicitlyRequested: true)
+            guard settings.isEnabled(account), settings.source(for: account) == .tooling else { return }
+            let answer = await settle(reading)
+            guard settings.isEnabled(account), settings.source(for: account) == .tooling else { return }
+            commit(answer.fetched, raw: answer.raw, for: account.id)
+        }
+    }
     /// Banked reset credits for the primary Codex login, when the app server
     /// has answered. Nil means unknown. The card does not draw this; the
     /// opt-in row is `codexResetCredits`.
@@ -287,9 +309,30 @@ final class UsageStore {
     /// wait this out: see `refreshCodexCreditsIfStale`.
     private static let creditRefreshInterval: TimeInterval = 300
 
-    func refreshCodexResetForecast() {
+    func refreshPublicResetAnnouncements() {
         ensureCodexResets()
+        ensureAntigravityResets()
         codexResets?.poke()
+        antigravityResets?.poke()
+    }
+
+    func resetAnnouncement(for provider: Provider) -> CodexResetStatus? {
+        switch provider {
+        case .codex: codexResetStatus
+        case .antigravity: antigravityResetStatus
+        default: nil
+        }
+    }
+
+    private func ensureAntigravityResets() {
+        guard antigravityResets == nil,
+              settings.shownAccounts.contains(where: { $0.provider == .antigravity })
+        else { return }
+        let monitor = CodexResetMonitor(settings: settings, source: .antigravity) { [weak self] status in
+            self?.antigravityResetStatus = status
+        }
+        antigravityResets = monitor
+        antigravityResetStatus = monitor.start()
     }
 
     /// The primary Codex card was opened, or a Codex usage refresh landed
@@ -505,6 +548,7 @@ final class UsageStore {
         // running beside take a round trip.
         Task { [accounts = settings.shownAccounts] in
             for account in accounts {
+                guard account.provider != .antigravity || settings.source(for: account) == .tooling else { continue }
                 guard let cached = await self.cache.lastReading(for: account) else { continue }
                 // Nothing has been fetched yet, so anything but the seeded
                 // placeholder would be a reading — and there cannot be one.
@@ -522,7 +566,7 @@ final class UsageStore {
                 Task { @MainActor in self?.refresh() }
             }
         }
-        ensureCodexResets()
+        refreshPublicResetAnnouncements()
     }
 
     /// The user hovered the rail to read a card, which is the clearest sign
@@ -550,7 +594,7 @@ final class UsageStore {
         } else {
             scheduleNext()
         }
-        refreshCodexResetForecast()
+        refreshPublicResetAnnouncements()
     }
 
     /// How long this provider may be left between asks.
@@ -582,7 +626,7 @@ final class UsageStore {
     /// Re-reads settings that affect the loop itself, then refreshes.
     func settingsChanged() {
         guard !settings.needsProviderSelection else { return }
-        refreshCodexResetForecast()
+        refreshPublicResetAnnouncements()
         let proxyChanged = networkProxy != settings.networkProxy
         networkProxy = settings.networkProxy
         // A provider whose site changed is reading another account now: what
@@ -832,6 +876,12 @@ final class UsageStore {
         guard !settings.needsProviderSelection, settings.isEnabled(account) else { return }
         // Asked for by hand: the keychain may be asked again for Cursor's
         // sealed login, which an automatic pass does not do after a refusal.
+        if account.provider == .antigravity {
+            // Generic callers may be background work. Only button handlers
+            // may use refreshAntigravityQuota().
+            refreshPublicResetAnnouncements()
+            return
+        }
         if account.provider == .cursor || account.provider == .grokBot { CursorKeychain.allowAsking() }
         // The same ceiling as the full pass, and for the same reason: this
         // path sets the flag too, so a ring click that never came back would
@@ -990,6 +1040,17 @@ final class UsageStore {
     /// crossings the moment the app opened.
     private func commit(_ fetched: ProviderUsage, raw: ProviderUsage, for id: String) {
         let previous = usage[id]
+        if fetched.account.provider == .antigravity,
+           raw.state == .unavailable(.antigravityManualRefresh),
+           let previous, previous.attempts.last?.route == .antigravityCLI {
+            // A timer reports no new personal data. Keep the last CLI error
+            // until another deliberate check, and age out earlier windows.
+            if case .unavailable = previous.state { return }
+            if let current = previous.current(at: clock()) {
+                usage[id] = current
+                return
+            }
+        }
         // The replies belong to the diagnostics, not to the table every view
         // of the panel reads.
         var fetched = fetched
@@ -1027,8 +1088,12 @@ final class UsageStore {
                 ensureCodexResets()
                 codexResets?.noteQuotaRestored()
             } else {
-                refreshCodexResetForecast()
+                ensureCodexResets()
+                codexResets?.poke()
             }
+        } else if account.provider == .antigravity {
+            ensureAntigravityResets()
+            antigravityResets?.poke()
         }
         if account.isPrimary, WindowPrimer.providers.contains(account.provider) {
             starterReadings[account.provider] = LiveWindows(raw, at: clock())

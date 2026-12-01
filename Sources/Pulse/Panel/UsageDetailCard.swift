@@ -275,11 +275,11 @@ struct UsageDetailCard: View {
     /// leaving a hole. A latest announcement is a separate row under that.
     ///
     /// A snapshot. The open card does not keep this: see `codexResets`.
-    var codexReset: CodexResetStatus? = nil
+    var resetAnnouncement: CodexResetStatus? = nil
     /// The store the open card reads, so a `latest` that arrives after the
     /// card is up still draws the row. Nil in previews, which pass
     /// `codexReset` instead.
-    var codexResets: UsageStore? = nil
+    var resetStore: UsageStore? = nil
     /// The event note, drawn over the prediction. A system tooltip does not
     /// appear on this panel. Kept out of the layout: showing it must not move
     /// the mark or grow the card, or the pointer's own enter and exit would
@@ -633,7 +633,7 @@ struct UsageDetailCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if usage.provider == .codex {
+            if resetSource != nil {
                 // Identity follows the announcement. The row is a branch that
                 // is absent until `latest` exists, and this card is inserted
                 // under the rail's reveal spring — a later value has to
@@ -1270,7 +1270,7 @@ struct UsageDetailCard: View {
                 .layoutPriority(2)
 
             HStack(spacing: 2) {
-                CodexResetsLink()
+                if let resetSource { ResetAnnouncementLink(source: resetSource) }
                 if let note = prediction.note {
                     CodexResetNoteButton(
                         note: note,
@@ -1332,12 +1332,17 @@ struct UsageDetailCard: View {
 
     /// The status this card draws. The store wins while the panel is
     /// showing it, because that read is what invalidates an open card.
-    private var resolvedCodexReset: CodexResetStatus? {
-        if usage.provider == .codex, let codexResets {
-            codexResets.codexResetStatus
-        } else {
-            codexReset
+    private var resetSource: ResetAnnouncementSource? {
+        switch usage.provider {
+        case .codex: .codex
+        case .antigravity: .antigravity
+        default: nil
         }
+    }
+
+    private var resolvedCodexReset: CodexResetStatus? {
+        if let resetStore { resetStore.resetAnnouncement(for: usage.provider) }
+        else { resetAnnouncement }
     }
 
     /// Relative time, then type and local clock. Hovering the type — not an
@@ -1603,16 +1608,15 @@ private struct CodexResetNoteCallout: View {
     }
 }
 
-/// Opens codex-resets.com. It lives on the prediction row, which is always
+/// Opens the provider’s public reset tracker. It lives on the prediction row, which is always
 /// drawn, so a card with no latest announcement still has a way to the site.
 /// The old credit sentence is not what this says: the arrow is the control,
-/// and VoiceOver hears it as a link that opens Codex Resets.
-private struct CodexResetsLink: View {
+/// and VoiceOver hears it as a link that opens the tracker.
+private struct ResetAnnouncementLink: View {
+    let source: ResetAnnouncementSource
     @State private var hovering = false
 
-    private static let name = "Codex Resets"
-
-    private var label: String { String.localized("Open \(Self.name)") }
+    private var label: String { String.localized("Open \(source.name)") }
 
     var body: some View {
         let side = DetailCardLayout.rowTextLineHeight
@@ -1623,7 +1627,7 @@ private struct CodexResetsLink: View {
             .contentShape(Rectangle())
             .overlay {
                 PointerHand(onHover: { hovering = $0 }) {
-                    NSWorkspace.shared.open(CodexResetClient.site)
+                    NSWorkspace.shared.open(source.site)
                 }
             }
             .help(label)
@@ -1631,7 +1635,7 @@ private struct CodexResetsLink: View {
             .accessibilityLabel(label)
             .accessibilityAddTraits(.isLink)
             .accessibilityAction(.default) {
-                NSWorkspace.shared.open(CodexResetClient.site)
+                NSWorkspace.shared.open(source.site)
             }
     }
 }

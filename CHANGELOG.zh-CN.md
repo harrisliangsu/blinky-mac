@@ -6,6 +6,11 @@
 Sparkle 更新窗口优先使用本文件（中文）；缺条目时回退英文 CHANGELOG.md。GitHub Release 仍由 [Scripts/release-notes.py](Scripts/release-notes.py) 生成双语正文。
 在打 tag 之前写好 `## x.y.z` 条目；语法与英文相同：列表、`**粗体**`、`` `代码` ``、`[链接](https://example.com)`。
 
+## 1.5.52
+
+- **Antigravity 公开重置公告。** Blinky 从 AllResets 读取公开公告，无需登录 Google。这不是个人额度；如果尚未公布下次重置时间，就不显示倒计时。
+- **个人 Antigravity 额度仅通过 Google 官方 CLI 查询。** 开启可选连接后，手动刷新才会通过已登录的 `agy` CLI（1.1.11 或更高版本）读取额度。Blinky 不再通过 Antigravity 的私有接口或本地私有数据查询额度。
+
 ## 1.5.51
 
 - **新增 6 个服务商。** TrustedRouter、SiliconFlow 和 Tripo 通过粘贴 API key 读取，SiliconFlow（中国）、WorkBuddy 和 Helmcode 通过浏览器登录读取，在「设置 → 供应商」中开启。

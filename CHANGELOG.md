@@ -10,6 +10,11 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.52
+
+- **Antigravity public reset notices.** Blinky shows public reset announcements from AllResets without signing into Google. These are not personal quota data; if no next reset is published, Blinky shows no countdown.
+- **Personal Antigravity quota only through Google's official CLI.** Turn on the optional connection and refresh manually to read quota using the signed-in `agy` CLI (1.1.11 or later). Blinky no longer uses private Antigravity interfaces or reads its private local data for quota.
+
 ## 1.5.51
 
 - **Six new providers.** TrustedRouter, SiliconFlow and Tripo read a pasted API key; SiliconFlow (China), WorkBuddy and Helmcode read a browser sign-in. Turn them on under Settings → Providers.
