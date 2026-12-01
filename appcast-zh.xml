@@ -6,22 +6,22 @@
         <description>Updates for Blinky.</description>
         <language>zh-CN</language>
         <item>
-            <title>1.5.51</title>
-            <pubDate>Tue, 01 Dec 2026 03:49:09 -0000</pubDate>
-            <sparkle:version>1.5.51</sparkle:version>
-            <sparkle:shortVersionString>1.5.51</sparkle:shortVersionString>
+            <title>1.5.52</title>
+            <pubDate>Tue, 01 Dec 2026 14:37:02 -0000</pubDate>
+            <sparkle:version>1.5.52</sparkle:version>
+            <sparkle:shortVersionString>1.5.52</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.51</link>
+            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.52</link>
             <description><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.51</h2><ul><li><strong>新增 6 个服务商。</strong> TrustedRouter、SiliconFlow 和 Tripo 通过粘贴 API key 读取，SiliconFlow（中国）、WorkBuddy 和 Helmcode 通过浏览器登录读取，在「设置 → 供应商」中开启。</li><li><strong>Codex 每周限额重置前提醒。</strong> 限额还没用完时，在重置前 1 天和 1 小时各通知一次，在「设置 → 通知」中打开「每周限额重置前」，默认关闭。</li><li><strong>额度重置券到期前提醒。</strong> Codex 的每张额度重置券在到期前 1 天和 1 小时各通知一次，在「设置 → 通知」中打开「额度重置券到期前」，默认关闭。</li><li><strong>Token 消耗计入 Codex 压缩归档的会话。</strong> Codex 把旧会话压成 <code>.jsonl.zst</code> 后，这部分用量仍会计入；解压程序已经放进 Blinky，不需要另外安装。</li><li><strong>允许超额的额度不再显示为用完。</strong> Copilot、ZoomMate 等服务商允许超额时，额度到 100% 显示为已满，不再显示为用完，也不发送「已用完」通知。</li><li><strong>卡片上的用量数值不再被标题挤掉。</strong> 开启「额度数值」后，限额名称较长时会截短名称，用量数值完整显示。感谢 <a href="https://github.com/lexleizou">@lexleizou</a> 贡献。<a href="https://github.com/qunqin24/Pulse/pull/123">#123</a></li><li><strong>连接诊断默认收起。</strong> 账号设置中的「连接诊断」只显示「最近一次检查」一行，点这一行后展开；需要处理的「下一步」仍会显示。</li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.51">在 GitHub 查看更新说明</a></p>]]></description>
-            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.51/Blinky-1.5.51.zip"
-                       length="24638643"
+</style><h2>Blinky 1.5.52</h2><ul><li><strong>Antigravity 公开重置公告。</strong> Blinky 从 AllResets 读取公开公告，无需登录 Google。这不是个人额度；如果尚未公布下次重置时间，就不显示倒计时。</li><li><strong>个人 Antigravity 额度仅通过 Google 官方 CLI 查询。</strong> 开启可选连接后，手动刷新才会通过已登录的 <code>agy</code> CLI（1.1.11 或更高版本）读取额度。Blinky 不再通过 Antigravity 的私有接口或本地私有数据查询额度。</li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.52">在 GitHub 查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.52/Blinky-1.5.52.zip"
+                       length="24505729"
                        type="application/octet-stream"
-                       sparkle:edSignature="Qb25JOoIM1JXHuAs9MQP1x45we9iwY3c6NY6UM1QgxzF+YxOCbM9Ddmq/EgOGVsoL3POWn1b+qEwGJS69blRBw==" />
+                       sparkle:edSignature="TlYKFCHA6b4B1BraaEHm8OAIBAT0CnhmKji2qwsgCHpeEQm0gj1mWhH9Ao24zLDdplyBwoTv23KuZTpZPEr6Cg==" />
         </item>
     </channel>
 </rss>
