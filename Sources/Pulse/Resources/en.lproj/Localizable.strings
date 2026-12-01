@@ -1671,3 +1671,10 @@
 "Fluffy" = "Fluffy";
 "You have used Blinky for two weeks. If it has been useful, a star on GitHub helps others find it." = "You have used Blinky for two weeks. If it has been useful, a star on GitHub helps others find it.";
 "Support Blinky on Afdian" = "Support Blinky on Afdian";
+"Public resets only" = "Public resets only";
+"Shows public reset announcements without reading your account." = "Shows public reset announcements without reading your account.";
+"Sign in directly in the official agy CLI. Blinky reads the quota it reports." = "Sign in directly in the official agy CLI. Blinky reads the quota it reports.";
+"Enable CLI quota in Antigravity settings to see your limits." = "Enable CLI quota in Antigravity settings to see your limits.";
+"Install the official agy CLI to read your quota." = "Install the official agy CLI to read your quota.";
+"Run agy in your terminal and sign in there, then retry." = "Run agy in your terminal and sign in there, then retry.";
+"Click Refresh to read quota from the official agy CLI." = "Click Refresh to read quota from the official agy CLI.";

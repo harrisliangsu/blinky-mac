@@ -68,7 +68,10 @@ struct ConnectionDiagnosticsView: View {
     }
 
     private var retry: some View {
-        Button(String.localized("Retry")) { store.refresh(account) }
+        Button(String.localized("Retry")) {
+            if account.provider == .antigravity { store.refreshAntigravityQuota() }
+            else { store.refresh(account) }
+        }
             .disabled(store.isRefreshing || !settings.isEnabled(account))
     }
 

@@ -11,8 +11,7 @@ import Foundation
 /// pane already does, and carries no money.
 enum CardHistorySource: Equatable, Sendable {
     case transcripts
-    /// Every agent that borrows this provider's mark. Antigravity is three
-    /// (editor, IDE, CLI) and Devin two, added up.
+    /// Every supported agent that borrows this provider's mark, added up.
     ///
     /// **One store can serve more than one provider.** A multi-provider agent
     /// (Oh My Pi) can route a request to this provider's account, and the
@@ -45,6 +44,7 @@ extension Provider {
     /// The rule, with whether each console's sign-in is kept passed in: those
     /// are this Mac's state, which a test must not depend on.
     func cardHistory(openCodeSession: Bool, deepSeekSession: Bool) -> CardHistorySource? {
+        if self == .antigravity { return nil }
         if keepsLocalTranscripts { return .transcripts }
         if self == .zai || self == .glmCoding { return .accountStatistics }
         // The console's log once its session is kept — every machine, and

@@ -664,8 +664,9 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
         case kiroNotInstalled
         case kiroVersionUnsupported
         case kiroSignInRequired
-        /// Antigravity's limits live in a server it only runs while it is open.
+        /// Only public reset announcements are enabled for Antigravity.
         case antigravityNotRunning
+        case antigravityManualRefresh
         /// It **is** open, and every helper it runs refused this RPC — a
         /// version bump, or the app still starting. Its own case because
         /// "Open Antigravity" is false advice when it is already open, and
@@ -869,7 +870,8 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             case .kiroNotInstalled: .localized("Kiro CLI isn't installed.")
             case .kiroVersionUnsupported: .localized("Update Kiro CLI to read subscription usage.")
             case .kiroSignInRequired: .localized("Sign in to Kiro CLI to see usage.")
-            case .antigravityNotRunning: .localized("Open Antigravity to see its usage.")
+            case .antigravityNotRunning: .localized("Enable CLI quota in Antigravity settings to see your limits.")
+            case .antigravityManualRefresh: .localized("Click Refresh to read quota from the official agy CLI.")
             case .antigravityNotAnswering: .localized("Antigravity is open but didn't answer. Restarting it usually helps.")
             case .cursorSignInRequired: .localized("Sign in to Cursor to see usage.")
             case .cursorLoginExpired: .localized("Cursor's saved login was refused. Open Cursor to renew it.")
@@ -896,9 +898,9 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             case .ollamaSessionExpired: .localized("The Ollama session expired. Sign in again and add it.")
             case .ollamaPageChanged: .localized("Ollama's page has changed and can no longer be read.")
             case .volcengineCLIMissing: .localized("Install arkcli and run `arkcli auth login`, or add access keys in Settings.")
-            case .antigravityCLIMissing: .localized("The agy CLI isn't installed. Install it, or choose another source in Settings.")
+            case .antigravityCLIMissing: .localized("Install the official agy CLI to read your quota.")
             case .antigravityCLIOutdated: .localized("This version of the agy CLI can't report usage. Update it to 1.1.11 or later.")
-            case .antigravitySignInRequired: .localized("Sign in to Antigravity in Settings. The page shows a code; paste it there.")
+            case .antigravitySignInRequired: .localized("Run agy in your terminal and sign in there, then retry.")
             case .antigravityUnsupportedRegion: .localized("Antigravity isn't available for this Google account's region.")
             case .volcengineSignInRequired: .localized("arkcli isn't signed in. Run `arkcli auth login`.")
             case .zaiNoCodingPlan: .localized("That key works. The account has no Coding Plan running on it.")

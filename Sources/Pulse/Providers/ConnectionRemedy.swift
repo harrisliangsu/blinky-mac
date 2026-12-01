@@ -41,8 +41,8 @@ enum ConnectionRemedy: Equatable {
         case .volcengineSignInRequired: return .copyCommand("arkcli auth login")
         case .claudeDesktopNotSignedIn, .claudeDesktopSessionExpired: return .openApp("Claude")
         case .cursorSignInRequired, .cursorLoginExpired: return .openApp("Cursor")
-        case .antigravityNotRunning, .antigravityNotAnswering: return .openApp("Antigravity")
-        case .antigravitySignInRequired: return .signIn
+        case .antigravityNotRunning, .antigravityNotAnswering, .antigravityManualRefresh: return nil
+        case .antigravitySignInRequired: return .copyCommand("agy")
         // A region refusal is not a step that opens anything. The sentence
         // on the card is the whole remedy.
         case .antigravityUnsupportedRegion: return nil

@@ -1665,3 +1665,10 @@
 "Fluffy" = "Пушистый";
 "You have used Blinky for two weeks. If it has been useful, a star on GitHub helps others find it." = "Вы пользуетесь Blinky уже две недели. Если он полезен, поставьте звезду на GitHub — так о нём узнают другие.";
 "Support Blinky on Afdian" = "Поддержать Blinky на Afdian";
+"Public resets only" = "Только публичные сбросы";
+"Shows public reset announcements without reading your account." = "Показывает публичные объявления о сбросах без доступа к аккаунту.";
+"Sign in directly in the official agy CLI. Blinky reads the quota it reports." = "Войдите напрямую в официальный agy CLI. Blinky покажет квоту, которую сообщает CLI.";
+"Enable CLI quota in Antigravity settings to see your limits." = "Чтобы увидеть личную квоту, выберите CLI в настройках Antigravity.";
+"Install the official agy CLI to read your quota." = "Установите официальный agy CLI, чтобы увидеть квоту.";
+"Run agy in your terminal and sign in there, then retry." = "Запустите agy в терминале, войдите и повторите попытку.";
+"Click Refresh to read quota from the official agy CLI." = "Нажмите «Обновить», чтобы получить квоту из официального agy CLI.";

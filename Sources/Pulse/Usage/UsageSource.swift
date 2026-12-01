@@ -24,9 +24,6 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
     case tooling
     /// Only the session the provider's own desktop app is signed in with.
     ///
-    /// For Antigravity, its desktop app's language server (Settings: *Desktop
-    /// app*); it has no endpoint of its own to offer.
-    ///
     /// For Claude Code, the **primary** account's only. `.automatic`
     /// does fall back to it — but only once the keychain has already been
     /// granted, which is what keeps a default from going looking for a prompt
@@ -45,11 +42,10 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
     /// itself. Offered on an added account it would be a choice `fetchAdded`
     /// silently ignores, which is a control that lies about what it did.
     ///
-    /// **Antigravity's are automatic, the CLI and the desktop app** — the
-    /// `agy` CLI as the tooling route and the editor's language server as
-    /// the desktop one. It has no endpoint, so none is offered.
+    /// Antigravity announces public resets by default. Personal quota is
+    /// opt-in via Google's documented CLI; no desktop or HTTP API fallback.
     static func options(for account: AccountKey) -> [UsageSource] {
-        if account.provider == .antigravity { return [.automatic, .tooling, .desktopApp] }
+        if account.provider == .antigravity { return [.automatic, .tooling] }
         return allCases.filter { $0 != .desktopApp || (account.provider == .claudeCode && account.isPrimary) }
     }
 
@@ -86,6 +82,7 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
     /// looked like Codex's and the card still said the key was refused.
     func title(for provider: Provider?) -> String {
         switch (self, provider) {
+        case (.automatic, .antigravity): .localized("Public resets only")
         case (.automatic, _): .localized("Automatic")
         case (.endpoint, .kimiCode): .localized("API key")
         case (.endpoint, .grok): .localized("CLI login")
@@ -106,7 +103,7 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
                 : .localized("Uses the key you entered.")
         }
         if self == .automatic, written == .antigravity {
-            return .localized("Reads Antigravity while it is open, else the agy CLI.")
+            return .localized("Shows public reset announcements without reading your account.")
         }
         return switch (self, written) {
         case (.automatic, .kimiCode):
@@ -181,10 +178,10 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
             // Never shown: one route, and it reads a page rather than an API.
             .localized("Reads your quota from Ollama's own settings page.")
         case (.tooling, .antigravity):
-            .localized("Asks the agy CLI, using the login it already saved.")
+            .localized("Sign in directly in the official agy CLI. Blinky reads the quota it reports.")
         case (.desktopApp, .antigravity), (.endpoint, .antigravity):
-            // `.endpoint` is never offered (`options(for:)`).
-            .localized("Asks the language server Antigravity runs while it is open.")
+            // Legacy stored values resolve to public-only; they are not offered.
+            .localized("Shows public reset announcements without reading your account.")
         case (_, .cursor):
             // Never shown, for the same reason: one route.
             .localized("Reads your account's limits with the login Cursor saved.")

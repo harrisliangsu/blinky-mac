@@ -283,7 +283,8 @@ final class FloatingPanelController {
             ) else { return }
             // The refresh is still the account's: both rings of a split
             // provider come from one reading.
-            store.refresh(slot.account)
+            if slot.account.provider == .antigravity { store.refreshAntigravityQuota() }
+            else { store.refresh(slot.account) }
         }
     }
 

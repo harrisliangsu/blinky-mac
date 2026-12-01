@@ -717,7 +717,7 @@ struct AlertMemory: Codable, Sendable, Equatable {
         case .loading, .notConnected, .awaitingResponse,
              .signInRequired, .claudeSignInRequired, .claudeDesktopNotSignedIn,
              .codexNotInstalled, .kiroNotInstalled, .kiroVersionUnsupported,
-             .kiroSignInRequired, .antigravityNotRunning, .antigravityNotAnswering,
+             .kiroSignInRequired, .antigravityNotRunning, .antigravityNotAnswering, .antigravityManualRefresh,
              .antigravitySignInRequired, .antigravityUnsupportedRegion,
              .cursorSignInRequired, .grokSignInRequired, .grokAccountSignInRequired,
              .kimiSignInRequired, .notSignedIn,

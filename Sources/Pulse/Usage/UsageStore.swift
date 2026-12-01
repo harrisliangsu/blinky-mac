@@ -274,6 +274,26 @@ final class UsageStore {
     private(set) var codexResetStatus: CodexResetStatus?
     private(set) var antigravityResetStatus: CodexResetStatus?
     private var antigravityResets: CodexResetMonitor?
+    private(set) var isReadingAntigravityQuota = false
+
+    /// Only called by a deliberate Refresh click. Full passes and settings
+    /// changes still read the anonymous reset feed, but cannot run agy.
+    func refreshAntigravityQuota() {
+        let account = AccountKey(.antigravity)
+        refreshPublicResetAnnouncements()
+        guard settings.isEnabled(account), settings.source(for: account) == .tooling,
+              !isReadingAntigravityQuota
+        else { return }
+        isReadingAntigravityQuota = true
+        Task {
+            defer { isReadingAntigravityQuota = false }
+            let reading = await AntigravityUsageService().fetch(source: .tooling, explicitlyRequested: true)
+            guard settings.isEnabled(account), settings.source(for: account) == .tooling else { return }
+            let answer = await settle(reading)
+            guard settings.isEnabled(account), settings.source(for: account) == .tooling else { return }
+            commit(answer.fetched, raw: answer.raw, for: account.id)
+        }
+    }
     /// Banked reset credits for the primary Codex login, when the app server
     /// has answered. Nil means unknown. The card does not draw this; the
     /// opt-in row is `codexResetCredits`.
@@ -528,6 +548,7 @@ final class UsageStore {
         // running beside take a round trip.
         Task { [accounts = settings.shownAccounts] in
             for account in accounts {
+                guard account.provider != .antigravity || settings.source(for: account) == .tooling else { continue }
                 guard let cached = await self.cache.lastReading(for: account) else { continue }
                 // Nothing has been fetched yet, so anything but the seeded
                 // placeholder would be a reading — and there cannot be one.
@@ -855,6 +876,12 @@ final class UsageStore {
         guard !settings.needsProviderSelection, settings.isEnabled(account) else { return }
         // Asked for by hand: the keychain may be asked again for Cursor's
         // sealed login, which an automatic pass does not do after a refusal.
+        if account.provider == .antigravity {
+            // Generic callers may be background work. Only button handlers
+            // may use refreshAntigravityQuota().
+            refreshPublicResetAnnouncements()
+            return
+        }
         if account.provider == .cursor || account.provider == .grokBot { CursorKeychain.allowAsking() }
         // The same ceiling as the full pass, and for the same reason: this
         // path sets the flag too, so a ring click that never came back would
@@ -1013,6 +1040,17 @@ final class UsageStore {
     /// crossings the moment the app opened.
     private func commit(_ fetched: ProviderUsage, raw: ProviderUsage, for id: String) {
         let previous = usage[id]
+        if fetched.account.provider == .antigravity,
+           raw.state == .unavailable(.antigravityManualRefresh),
+           let previous, previous.attempts.last?.route == .antigravityCLI {
+            // A timer reports no new personal data. Keep the last CLI error
+            // until another deliberate check, and age out earlier windows.
+            if case .unavailable = previous.state { return }
+            if let current = previous.current(at: clock()) {
+                usage[id] = current
+                return
+            }
+        }
         // The replies belong to the diagnostics, not to the table every view
         // of the panel reads.
         var fetched = fetched

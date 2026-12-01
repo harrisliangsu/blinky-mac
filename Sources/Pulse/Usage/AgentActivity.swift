@@ -862,15 +862,8 @@ enum AgentActivity {
         for provider: Provider,
         home: URL = URL(fileURLWithPath: NSHomeDirectory())
     ) -> [URL] {
-        // `agy` writes `antigravity-cli`; Antigravity.app writes `antigravity`,
-        // and `antigravity-ide` is the editor's other spelling. Each folder is
-        // flat: one database per conversation. The ring is the product's, so
-        // all three turn it.
-        if provider == .antigravity {
-            return ["antigravity", "antigravity-cli", "antigravity-ide"].map {
-                home.appending(path: ".gemini/\($0)/conversations", directoryHint: .isDirectory)
-            }
-        }
+        // No documented activity interface for Antigravity personal accounts.
+        guard provider != .antigravity else { return [] }
         return root(for: provider, home: home).map { [$0] } ?? []
     }
 

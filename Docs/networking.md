@@ -30,7 +30,7 @@ The boundary includes:
 
 Cookie storage, cache and redirect policies still belong to each caller. Applying a proxy must not turn a borrowed browser session into a process-wide cookie jar or allow its hand-written `Cookie` header across a redirect.
 
-Antigravity is the exception: its session reaches the editor's language server at `https://127.0.0.1:<port>` and stays outside `NetworkSession`. Loopback traffic is never sent to the custom proxy. Its `agy` CLI route is a helper process (see below).
+Antigravity's public reset announcements go through `NetworkSession`; the official `agy` CLI route is an opt-in helper process called only on explicit refresh (see below).
 
 ## Holding back
 

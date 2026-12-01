@@ -143,23 +143,17 @@ struct AntigravityCLITests {
         }
     }
 
-    @Test("The CLI is asked for /usage alone, with its log kept out of the user's")
+    @Test("Only the documented read-only CLI command is invoked")
     func arguments() {
-        #expect(AntigravityUsageService.cliArguments == ["--log-file", "/dev/null", "-p", "/usage", "--output-format", "json"])
+        #expect(AntigravityUsageService.cliArguments == ["-p", "/usage", "--output-format", "json"])
     }
 
-    @Test("A usage probe tells agy not to open a browser")
-    func quietEnvironment() {
-        let environment = AntigravityUsageService.cliEnvironment(binary: URL(fileURLWithPath: "/tmp/agy"))
-        #expect(environment["AGY_CLI_NONINTERACTIVE_HEADLESS"] == "1")
-        #expect(environment["AGY_CLI_INTERACTIVE_HEADLESS"] == "1")
-        #expect(environment["BROWSER"] == "none")
-        #expect(environment["CI"] == "1")
-        let login = AntigravityLoginTranscript.loginEnvironment
-        #expect(login["AGY_CLI_INTERACTIVE_HEADLESS"] == "1")
-        #expect(login["BROWSER"] == "none")
-        #expect(login["CI"] == nil)
-        #expect(login["AGY_CLI_NONINTERACTIVE_HEADLESS"] == nil)
+    @Test("A usage probe does not add private headless overrides")
+    func usageEnvironment() {
+        let environment = AntigravityUsageService.cliEnvironment(
+            binary: URL(fileURLWithPath: "/tmp/agy"), inherited: [:]
+        )
+        #expect(environment.keys.sorted() == ["PATH"])
     }
 
     @Test("A sign-in prompt is not read as a broken usage reply")
