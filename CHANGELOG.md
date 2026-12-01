@@ -10,6 +10,16 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.51
+
+- **Six new providers.** TrustedRouter, SiliconFlow and Tripo read a pasted API key; SiliconFlow (China), WorkBuddy and Helmcode read a browser sign-in. Turn them on under Settings → Providers.
+- **A reminder before Codex's weekly limit resets.** While some of it is left, Blinky notifies you 1 day and 1 hour before the reset. Turn on Before a weekly limit resets under Settings → Notifications. It is off by default.
+- **A reminder before a limit reset credit expires.** Each of Codex's limit reset credits is announced 1 day and 1 hour before it expires. Turn on Before a limit reset credit expires under Settings → Notifications. It is off by default.
+- **Token spend counts Codex's compressed archives.** Usage still counts after Codex compresses old sessions to `.jsonl.zst`. The decoder is inside Blinky, so nothing else needs installing.
+- **Limits that allow overage are no longer shown as spent.** When Copilot, ZoomMate and others allow overage, a limit at 100% is shown as full, not spent, and no spent notification is sent.
+- **Amounts on the card are no longer pushed out by long names.** With Quota amounts on, a long limit name is shortened and the amount stays in full. Thanks to [@lexleizou](https://github.com/lexleizou) for contributing it. [#123](https://github.com/qunqin24/Pulse/pull/123)
+- **Connection diagnostics start closed.** An account's Connection diagnostics show only the Latest check row until that row is clicked. A Next step that needs doing is still shown.
+
 ## 1.5.50
 
 - **Each account's card can choose what it shows.** Under Settings → Providers, open an account and use Card contents. The plan, the update time, the forecast, the estimated value, quota amounts, recent usage, and Codex's reset cards are switches there. An account left unchanged shows the whole card. Copilot's and Qoder's amounts stay off until turned on, and so do Codex's reset cards. Show the estimate under Settings → Usage still turns the forecast on for an account that has not chosen its own list.
