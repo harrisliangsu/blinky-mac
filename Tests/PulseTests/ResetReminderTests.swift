@@ -294,6 +294,10 @@ struct ResetReminderTests {
         defer { cleanup() }
         let settings = AppSettings(defaults: defaults)
         #expect(!settings.alertsBeforeWeeklyReset && !settings.alertsBeforeCreditExpiry)
+        // Time-to-empty notices start on, so a fresh install already wants a
+        // usage alert. The reminder switches are judged on their own.
+        settings.exhaustionAlerts = false
+        #expect(!settings.wantsUsageAlerts)
         #expect(!settings.wantsAlerts)
 
         settings.alertsBeforeWeeklyReset = true
