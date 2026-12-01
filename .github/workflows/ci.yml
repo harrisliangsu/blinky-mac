@@ -33,7 +33,9 @@ jobs:
     # against the macOS 26 SDK behind an #available check, and an older image
     # cannot build it at all. Pinning turns a runner change into a deliberate
     # edit instead of a surprise failure.
-    runs-on: macos-26
+    # Use the Intel macOS 26 pool for PRs, keeping main on Apple Silicon.
+    # The test host is Intel; bundle.sh still builds both architectures.
+    runs-on: ${{ github.event_name == 'pull_request' && 'macos-26-intel' || 'macos-26' }}
 
     steps:
       - uses: actions/checkout@v4
