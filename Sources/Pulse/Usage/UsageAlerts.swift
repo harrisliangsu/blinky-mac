@@ -844,9 +844,10 @@ final class UsageAlerts {
         memoryFile = file
         // Both memories have to be stored before either file is read back
         // through `self`: Swift rejects a use of one property while another
-        // is still unset.
-        let reminders = file.deletingLastPathComponent().appending(path: "advance-reminders.json")
-        advanceFile = reminders
+        // is still unset. The advance-reminder file keeps its own local
+        // name: `reminders` is the reset-reminder memory, not that URL.
+        let advanceReminders = file.deletingLastPathComponent().appending(path: "advance-reminders.json")
+        advanceFile = advanceReminders
         self.outageFile = outageFile
         self.reminderFile = reminderFile
         reminders = (try? Data(contentsOf: reminderFile))
@@ -855,7 +856,7 @@ final class UsageAlerts {
             .flatMap { try? JSONDecoder().decode(AlertMemory.self, from: $0) } ?? AlertMemory()
         outages = (try? Data(contentsOf: outageFile))
             .flatMap { try? JSONDecoder().decode(OutageMemory.self, from: $0) } ?? OutageMemory()
-        if let data = try? Data(contentsOf: reminders),
+        if let data = try? Data(contentsOf: advanceReminders),
            let stored = try? JSONDecoder().decode(AdvanceReminderBook.Memory.self, from: data) {
             advance.memory = stored
         }

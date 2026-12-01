@@ -222,16 +222,20 @@ struct CodexAccountUsageService: Sendable {
         return CodexResetCreditsReading(summary: Self.resetCredits(in: root), expiring: Self.expiringCredits(in: root))
     }
 
-    /// Every available credit with a stated expiry, or nil for a reply with no
-    /// reset-credit block. Static so it is testable without a server.
-    static func expiringCredits(in limits: [String: Any]) -> [CodexResetCredit]? {
-        guard limits["rateLimitResetCredits"] is [String: Any] else { return nil }
-        return availableCredits(in: limits).compactMap { credit in
-            guard let seconds = number(credit["expiresAt"]), seconds.isFinite else { return nil }
-            let stated = (credit["id"] as? String) ?? (credit["id"] as? NSNumber)?.stringValue
-            let id = stated.flatMap { $0.isEmpty ? nil : $0 }
-                ?? "\(credit["title"] as? String ?? "")@\(Int(exactly: seconds.rounded()) ?? 0)"
-            return CodexResetCredit(id: id, expiresAt: Date(timeIntervalSince1970: seconds))
+    /// Every still-usable credit with a stated expiry, or nil for a reply with
+    /// no reset-credit block. The same usable-row rule as the card: a spent
+    /// status or a past expiry is left out, and a status this build does not
+    /// know still counts. Undated credits have nothing to remind about.
+    /// Static so it is testable without a server.
+    static func expiringCredits(in limits: [String: Any], now: Date = Date()) -> [CodexResetCredit]? {
+        guard let block = creditBlock(in: limits) else { return nil }
+        guard let rows = creditRows(field(block["credits"])) else { return [] }
+        return rows.compactMap { credit in
+            guard isUsable(credit, now: now), let expires = expiry(of: credit) else { return nil }
+            let seconds = expires.timeIntervalSince1970
+            let id = creditIdentifier(credit)
+                ?? "\((credit["title"] as? String) ?? "")@\(Int(exactly: seconds.rounded()) ?? 0)"
+            return CodexResetCredit(id: id, expiresAt: expires)
         }
     }
 
