@@ -132,6 +132,10 @@ struct AntigravityUsageService: Sendable {
     private static func date(from text: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: text)
+        // The CLI emits the Unix epoch when a bucket has no reset scheduled.
+        // Keep its reported quota without a countdown; otherwise the cache
+        // interprets the placeholder as a past reset and drops the window.
+        guard let date = formatter.date(from: text), date.timeIntervalSince1970 != 0 else { return nil }
+        return date
     }
 }

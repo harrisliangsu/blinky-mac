@@ -6,6 +6,10 @@
 Sparkle 更新窗口优先使用本文件（中文）；缺条目时回退英文 CHANGELOG.md。GitHub Release 仍由 [Scripts/release-notes.py](Scripts/release-notes.py) 生成双语正文。
 在打 tag 之前写好 `## x.y.z` 条目；语法与英文相同：列表、`**粗体**`、`` `代码` ``、`[链接](https://example.com)`。
 
+## 1.5.53
+
+- **显示 Antigravity 的 Claude 额度。** 官方 CLI 未提供重置时间时，仍显示 5 小时和每周额度。[#133](https://github.com/harrisliangsu/blinky-mac/pull/133)
+
 ## 1.5.52
 
 - **Antigravity 公开重置公告。** Blinky 从 AllResets 读取公开公告，无需登录 Google。这不是个人额度；如果尚未公布下次重置时间，就不显示倒计时。

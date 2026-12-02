@@ -10,6 +10,10 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.53
+
+- **Show Antigravity’s Claude quota.** The five-hour and weekly limits stay visible even when the official CLI provides no reset date. [#133](https://github.com/harrisliangsu/blinky-mac/pull/133)
+
 ## 1.5.52
 
 - **Antigravity public reset notices.** Blinky shows public reset announcements from AllResets without signing into Google. These are not personal quota data; if no next reset is published, Blinky shows no countdown.
