@@ -1,0 +1,303 @@
+name: Release
+
+# Isolated release launcher; builds the verified main tree, not this branch.
+on:
+  push:
+    branches: [release-trigger/mac-1.5.53-intel]
+    paths: [.github/workflows/publish-mac-1.5.53.yml]
+
+permissions:
+  contents: write
+  # The Sparkle offer opens a pull request. The feed branch is pushed;
+  # main is not.
+  pull-requests: write
+  # Listing Build runs needs this. Setting any permission drops the rest,
+  # so each of these has to be named.
+  actions: read
+
+concurrency:
+  group: release-Release
+  cancel-in-progress: false
+
+env:
+  RELEASE_SHA: 2bd4ea2e357b3e1c5f8aaf02604545fc194146cf
+  RELEASE_TREE: 44ac1cc6b88b72ae62b2d32c13d114ed6e5f4fa2
+  RELEASE_TAG: v1.5.53
+
+jobs:
+  release:
+    if: github.repository == 'harrisliangsu/blinky-mac' && github.event.before == '2bd4ea2e357b3e1c5f8aaf02604545fc194146cf'
+    runs-on: macos-26-intel
+    timeout-minutes: 65
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2bd4ea2e357b3e1c5f8aaf02604545fc194146cf
+          fetch-depth: 0
+
+      # The version lives in VERSION and the tag has to agree with it: the
+      # update check compares the published tag against the bundle's
+      # CFBundleShortVersionString, which is read from that file. Mismatched,
+      # every installed copy would be told forever that an update is waiting.
+      - name: Tag and VERSION must agree
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = "$RELEASE_TREE"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$RELEASE_SHA"
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          TAG="$RELEASE_TAG"
+          TAG="${TAG#v}"
+          FILE="$(tr -d '[:space:]' < VERSION)"
+          echo "tag=$TAG  VERSION=$FILE"
+          if [ "$TAG" != "$FILE" ]; then
+            echo "::error::Tag v$TAG does not match VERSION ($FILE). Bump VERSION, commit, then re-tag."
+            exit 1
+          fi
+          echo "VERSION=$FILE" >> "$GITHUB_ENV"
+
+      # Before anything is built or published, so a missing entry costs a
+      # re-tag rather than a release whose notes went out wrong. English
+      # CHANGELOG.md reaches Sparkle; both EN+ZH feed the GitHub Release body.
+      - name: The changelog has an entry for this version
+        run: |
+          if ! Scripts/changelog.py "$VERSION" > /dev/null 2>&1; then
+            echo "::error::CHANGELOG.md has no '## $VERSION' entry. Write it, commit, then re-tag."
+            exit 1
+          fi
+          if ! grep -qE "^## ${VERSION}[[:space:]]*$" CHANGELOG.zh-CN.md; then
+            echo "::error::CHANGELOG.zh-CN.md has no '## $VERSION' entry. Write the Chinese notes, commit, then re-tag."
+            exit 1
+          fi
+
+      - name: Check the SDK is new enough
+        run: |
+          SDK="$(xcrun --sdk macosx --show-sdk-version | cut -d. -f1)"
+          if [ "$SDK" -lt 26 ]; then
+            echo "::error::macOS SDK $SDK is too old — PanelSurface needs 26 for glassEffect."
+            exit 1
+          fi
+
+      - name: Localization keys
+        run: ./Scripts/check-localization.sh
+
+      # ci.yml (the workflow named Build) already compiles and tests this
+      # commit on push and on pull request. Skip the debug build and
+      # swift test here when that run has finished green. No run, a
+      # failure, a cancellation, or a run that has not finished yet all
+      # leave both steps in place. A tag pushed as the commit lands
+      # usually finds Build still going, and these tests are what stands
+      # between that and a Sparkle update.
+      - name: Prior CI for this commit
+        id: prior_ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse HEAD)"
+          echo "commit=$SHA"
+          # The file name, so a renamed workflow title still means this check.
+          line="$(gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow ci.yml \
+            --commit "$SHA" \
+            --status success \
+            --limit 1 \
+            --json headSha,conclusion,event,url \
+            --jq '.[0] // empty | if . == null or . == "" then "" else "\(.headSha)\t\(.conclusion)\t\(.event)\t\(.url)" end')"
+          case "$line" in
+            "$SHA"$'\t'"success"$'\t'*)
+              echo "green=true" >> "$GITHUB_OUTPUT"
+              echo "Build already succeeded for $SHA (${line##*$'\t'}). Skipping the debug build and tests."
+              ;;
+            "")
+              echo "green=false" >> "$GITHUB_OUTPUT"
+              echo "No successful Build workflow for $SHA. The debug build and tests will run."
+              ;;
+            *)
+              echo "::error::Unexpected Build lookup result: $line"
+              exit 1
+              ;;
+          esac
+
+      - name: Build
+        if: steps.prior_ci.outputs.green != 'true'
+        run: |
+          set -o pipefail
+          swift build 2>&1 | tee build.log
+          if grep -q "warning:" build.log; then
+            echo "::error::The build produced warnings, which this project treats as failures."
+            grep "warning:" build.log | head -40
+            exit 1
+          fi
+
+      # Runs together with the debug build above: both stay when this
+      # commit has no finished green Build yet.
+      - name: Tests
+        timeout-minutes: 22
+        if: steps.prior_ci.outputs.green != 'true'
+        run: swift test
+
+      # The disk image carries the install instructions on its window, so it is
+      # the download people should get; the zip is there for anything that
+      # would rather have an archive.
+      #
+      # One universal release build. bundle.sh writes the app and the zip;
+      # dmg.sh --reuse packs that same app. This step used to run dmg.sh
+      # (which builds) and then bundle.sh --zip, so
+      # `swift build -c release --arch arm64 --arch x86_64` ran twice.
+      - name: Package
+        timeout-minutes: 35
+        run: |
+          ./Scripts/bundle.sh --zip
+          ./Scripts/dmg.sh --reuse
+          ls -lh build.noindex/
+
+      - name: Release notes
+        run: |
+          # Bilingual GitHub Release body (Chinese first). Sparkle still reads
+          # CHANGELOG.zh-CN.md (preferred) / CHANGELOG.md via appcast.py — these
+          # pages are separate on purpose. Presence of both entries was checked
+          # before the build.
+          Scripts/release-notes.py "$VERSION" > notes.md
+
+      - name: Publish
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "v$VERSION" = "$RELEASE_TAG"
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$RELEASE_SHA"
+          test -s "build.noindex/Blinky-$VERSION.dmg"
+          test -s "build.noindex/Blinky-$VERSION.zip"
+          remote="$(git ls-remote --refs origin "refs/tags/$RELEASE_TAG" | cut -f1)"
+          test -z "$remote" || test "$remote" = "$RELEASE_SHA"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::Release already exists; refusing to replace assets."
+            exit 1
+          fi
+          if [ -z "$remote" ]; then
+            git push origin "$RELEASE_SHA:refs/tags/$RELEASE_TAG"
+          fi
+          test "$(git ls-remote --refs origin "refs/tags/$RELEASE_TAG" | cut -f1)" = "$RELEASE_SHA"
+          shasum -a 256 "build.noindex/Blinky-$VERSION.dmg" "build.noindex/Blinky-$VERSION.zip"
+          gh release create "$RELEASE_TAG" \
+            "build.noindex/Blinky-$VERSION.dmg" \
+            "build.noindex/Blinky-$VERSION.zip" \
+            --verify-tag --title "Blinky $VERSION" --notes-file notes.md
+
+      # After publishing, because the feed points at the release's own asset —
+      # committing it first would advertise a download that 404s.
+      #
+      # This is what makes updates *install themselves*. Sparkle refuses an
+      # archive that isn't signed by the private half of the key whose public
+      # half is baked into the app, so the signature written here is the whole
+      # trust story: it holds even though the app carries only an ad-hoc
+      # signature and Apple has vouched for nothing.
+      #
+      # main only accepts pull requests, so this step never pushes it. The
+      # feed is committed on offer-sparkle-$VERSION, that branch is pushed,
+      # and a pull request is opened against main. Installed copies read the
+      # feed on main, so they see the version after the pull request merges.
+      # Opening the pull request needs Settings → Actions → General →
+      # Workflow permissions → "Allow GitHub Actions to create and approve
+      # pull requests". Without that, the branch push still stands and a
+      # person opens the pull request. Auto-merge is requested only when the
+      # repository allows it. A failure to open the pull request or to turn
+      # on auto-merge leaves the Release assets in place.
+      - name: Offer it to Sparkle
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # **A pre-release is not offered to Sparkle.** Publishing it with
+          # --prerelease kept it off GitHub's "latest", but the feed has no
+          # beta channel, so an item here reached every installed copy as an
+          # ordinary update.
+          case "$VERSION" in *-*)
+            echo "Pre-release $VERSION — the feed is left as it is."
+            exit 0;;
+          esac
+
+          if [ -z "${SPARKLE_PRIVATE_KEY}" ]; then
+            echo "::error::SPARKLE_PRIVATE_KEY is not set — installed copies would never see this release."
+            exit 1
+          fi
+
+          URL="https://github.com/${{ github.repository }}/releases/download/v$VERSION/Blinky-$VERSION.zip"
+          branch="offer-sparkle-$VERSION"
+          case "$branch" in
+            offer-sparkle-*) ;;
+            *)
+              echo "::error::Refusing to push ${branch}. The Sparkle offer branch must be offer-sparkle-<version>, and main is never pushed."
+              exit 1
+              ;;
+          esac
+
+          # The tag was checked out detached. The feed to update is the one
+          # on main; the commit goes on the offer branch, not onto main.
+          git fetch origin main
+          git checkout -B "$branch" origin/main
+
+          Scripts/appcast.py "$VERSION" "build.noindex/Blinky-$VERSION.zip" "$URL"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The main feed and its one-language copies (appcast-zh.xml,
+          # appcast-en.xml), which Blinky reads when it is set to a language.
+          git add appcast.xml appcast-zh.xml appcast-en.xml
+
+          # Staged first, and compared against the index rather than the
+          # working tree: `git diff` only looks at *tracked* files, so on the
+          # very first release — when the feed is brand new — it reported no
+          # change, the step exited green, and nothing was ever committed. A
+          # step that succeeds without doing its job is the worst kind.
+          if git diff --cached --quiet -- appcast.xml appcast-zh.xml appcast-en.xml; then
+            if ! git show "HEAD:appcast.xml" | grep -q "<sparkle:shortVersionString>$VERSION<"; then
+              echo "::error::appcast.xml on origin/main does not offer $VERSION, and appcast.py left the feed unchanged."
+              exit 1
+            fi
+            echo "Feed on origin/main already offers $VERSION."
+            exit 0
+          fi
+
+          git commit -m "Offer $VERSION to Sparkle"
+          git push origin "HEAD:refs/heads/${branch}"
+
+          # Read the feed from the branch that was pushed. A commit that
+          # exists only on the runner does not offer the update, and main is
+          # not required to carry it yet.
+          git fetch origin "$branch"
+          if ! git show "origin/${branch}:appcast.xml" | grep -q "<sparkle:shortVersionString>$VERSION<"; then
+            echo "::error::appcast.xml on ${branch} does not offer $VERSION — installed copies would never see it."
+            exit 1
+          fi
+
+          existing="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty' || true)"
+          if [ -z "$existing" ]; then
+            if ! gh pr create --base main --head "$branch" \
+              --title "Offer $VERSION to Sparkle" \
+              --body "Release v$VERSION is already published. Merge this pull request to put appcast.xml, appcast-zh.xml, and appcast-en.xml on main. The release workflow does not push to main."; then
+              echo "::warning::Could not open a pull request for ${branch}. The branch was pushed. Open the pull request by hand and merge it. Settings → Actions → General → Workflow permissions must include \"Allow GitHub Actions to create and approve pull requests\" if Actions should open it. The Release assets already stand."
+              exit 0
+            fi
+          fi
+          number="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty' || true)"
+          if [ -z "$number" ]; then
+            echo "::warning::Branch ${branch} was pushed, and no open pull request was found. Open it by hand and merge it. The Release assets already stand."
+            exit 0
+          fi
+          if gh pr merge "$number" --squash --auto; then
+            echo "Auto-merge is enabled for Sparkle offer pull request #${number}." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Sparkle offer pull request #${number} is open. Auto-merge was not enabled, so merge it after CI. The workflow does not push to main. The Release assets already stand."
+          fi
+          echo "Offer branch ${branch} offers $VERSION in pull request #${number}."
