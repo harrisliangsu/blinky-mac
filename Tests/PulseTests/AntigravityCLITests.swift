@@ -84,6 +84,36 @@ struct AntigravityCLITests {
         #expect(weekly.resetsAt == Calendar(identifier: .gregorian).date(from: components))
     }
 
+    @Test("Epoch reset placeholders keep unused Claude windows visible without a countdown")
+    func epochResetKeepsClaudeWindowsCurrent() throws {
+        let fixture = Data("""
+        {"status":"SUCCESS","command":{"name":"usage","data":{"groups":[
+          {"name":"Gemini Models","buckets":[
+            {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.75,"reset_time":"2026-12-08T06:00:00Z"},
+            {"id":"gemini-5h","window":"5h","remaining_fraction":0.9,"reset_time":"2026-12-02T08:00:00Z"}]},
+          {"name":"Claude and GPT models","buckets":[
+            {"id":"3p-weekly","window":"weekly","remaining_fraction":1,"reset_time":"1970-01-01T00:00:00Z"},
+            {"id":"3p-5h","window":"5h","remaining_fraction":1,"reset_time":"1970-01-01T00:00:00Z"}]}
+        ]}}}
+        """.utf8)
+        guard case .windows(let windows) = AntigravityUsageService.cliAnswer(from: fixture) else {
+            Issue.record("Expected quota windows")
+            return
+        }
+
+        let dates = ISO8601DateFormatter()
+        let now = try #require(dates.date(from: "2026-12-02T09:00:00Z"))
+        let usage = ProviderUsage(account: AccountKey(.antigravity), windows: windows, observedAt: now,
+                                  state: .live, plan: nil, creditBalance: nil)
+        let current = try #require(usage.current(at: now))
+        // The real expired window is still filtered; the placeholder windows are not.
+        #expect(current.windows.map(\.id) == ["gemini-weekly", "3p-5h", "3p-weekly"])
+        let claude = current.windows.filter { $0.scope == "Claude and GPT" }
+        #expect(claude.map(\.kind) == [.fiveHour, .weekly])
+        #expect(claude.allSatisfy { $0.remainingFraction == 1 && $0.resetsAt == nil })
+        #expect(RailSlot.modelGroups(of: current) == ["Gemini", "Claude and GPT"])
+    }
+
     @Test("Both routes go through one mapping")
     func sameMappingAsTheLanguageServer() throws {
         let server = try JSONDecoder().decode(AntigravityUsageService.Reply.self, from: Data("""
