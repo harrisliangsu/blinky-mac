@@ -6,22 +6,22 @@
         <description>Updates for Blinky.</description>
         <language>zh-CN</language>
         <item>
-            <title>1.5.52</title>
-            <pubDate>Tue, 01 Dec 2026 14:37:02 -0000</pubDate>
-            <sparkle:version>1.5.52</sparkle:version>
-            <sparkle:shortVersionString>1.5.52</sparkle:shortVersionString>
+            <title>1.5.53</title>
+            <pubDate>Wed, 02 Dec 2026 05:06:11 -0000</pubDate>
+            <sparkle:version>1.5.53</sparkle:version>
+            <sparkle:shortVersionString>1.5.53</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.52</link>
+            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.53</link>
             <description><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.52</h2><ul><li><strong>Antigravity 公开重置公告。</strong> Blinky 从 AllResets 读取公开公告，无需登录 Google。这不是个人额度；如果尚未公布下次重置时间，就不显示倒计时。</li><li><strong>个人 Antigravity 额度仅通过 Google 官方 CLI 查询。</strong> 开启可选连接后，手动刷新才会通过已登录的 <code>agy</code> CLI（1.1.11 或更高版本）读取额度。Blinky 不再通过 Antigravity 的私有接口或本地私有数据查询额度。</li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.52">在 GitHub 查看更新说明</a></p>]]></description>
-            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.52/Blinky-1.5.52.zip"
-                       length="24505729"
+</style><h2>Blinky 1.5.53</h2><ul><li><strong>显示 Antigravity 的 Claude 额度。</strong> 官方 CLI 未提供重置时间时，仍显示 5 小时和每周额度。<a href="https://github.com/harrisliangsu/blinky-mac/pull/133">#133</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.53">在 GitHub 查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.53/Blinky-1.5.53.zip"
+                       length="24506857"
                        type="application/octet-stream"
-                       sparkle:edSignature="TlYKFCHA6b4B1BraaEHm8OAIBAT0CnhmKji2qwsgCHpeEQm0gj1mWhH9Ao24zLDdplyBwoTv23KuZTpZPEr6Cg==" />
+                       sparkle:edSignature="B7qRuj8myi40VjgQWYj7sucu+vi3txUZ4I5E0QhME4d8fs/Cj8aldS1rG5PJ1fJPnDZziIlORw0GagXIctjbBw==" />
         </item>
     </channel>
 </rss>
