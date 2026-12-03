@@ -57,8 +57,6 @@ extension Font {
     }
 }
 
-// MARK: - Text pieces
-
 /// Marks the words in a localized sentence that the card sets apart.
 ///
 /// A translated sentence puts its numbers wherever that language wants them,
@@ -208,8 +206,6 @@ struct RecapPill<Content: View>: View {
             .fixedSize()
     }
 }
-
-// MARK: - Containers
 
 /// A white card with a hairline, or an ink one.
 struct RecapBox<Content: View>: View {

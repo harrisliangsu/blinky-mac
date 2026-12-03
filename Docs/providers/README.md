@@ -190,10 +190,25 @@ Keys are read once per launch, not per refresh (`UsageStore.loadAPIKeys`).
 
 ### Source choice
 
-Claude Code, Codex, Volcengine, Kimi Code, Devin, Antigravity and Grok have `hasSourceChoice`, for primary accounts only (added accounts use their endpoint credential). Kimi can use a device-code subscription login or a console API key. Grok's automatic route reads the CLI's access token, then the device-code login Pulse holds ([grok.md](grok.md)). `.automatic` is the default and each service owns its fallback, including Volcengine's preference for configured keys ([volcengine.md](volcengine.md)). A pinned route *reports* its failure instead of answering from elsewhere. **Every provider with more than one route offers the choice**, automatic by default. Antigravity offers *Public resets only* by default, or *CLI* for an explicit personal quota refresh. No desktop or HTTP account route is offered. Grok's are *Automatic*, *CLI login* (`.endpoint`) and *Blinky login* (`.tooling`).
+**Every provider with more than one route offers the choice** (`hasSourceChoice` is `UsageSource.options(for:).count > 1`), for primary accounts only (added accounts use their endpoint credential). Claude Code, Codex, Volcengine, Devin, Kimi Code, Grok and Antigravity are among them, and so are the providers that used to choose in code:
+
+| Provider | Options after *Automatic* | *Automatic* (the order they always took) |
+|---|---|---|
+| OpenCode Go, DeepSeek | *API key* (`.apiKey`; OpenCode Go: or the key OpenCode saved), *Browser session* (`.browserSession`, the console) | the key, then the console where the key could not answer |
+| Open Design | *Browser session*, *Desktop app* (`.desktopApp`, the app's `~/.amr` login) | the session, then the app's login when the session is refused |
+| JetBrains AI | *IDE's saved quota* (`.desktopApp`), *JetBrains account* (`.pulseSignIn`) | a current file, else JetBrains when signed in |
+| GLM Coding, Command Code, Codebuff, Hugging Face, Kilo Code | *API key*, *Saved login* (`.savedLogin`; GLM: the key file a GLM tool wrote) | the pasted key, else the saved login |
+| Grok Bot | *Cursor account* (`.pulseSignIn`), *Cursor editor's login* (`.savedLogin`) | Blinky's sign-in, else the editor's login |
+| Kimi Code | *API key* (`.endpoint`), *Signed-in account* (`.tooling`) | the signed-in account, then the API key |
+| Grok | *CLI login* (`.endpoint`), *Blinky login* (`.tooling`) | the CLI's access token, then the login Blinky holds ([grok.md](grok.md)) |
+| Antigravity | *CLI* (`.tooling`) | *Public resets only*: announcements, not the account. *CLI* is an explicit personal quota refresh. No desktop or HTTP account route is offered |
+
+Pinned, a route is asked alone and a missing credential is its own reason: `.apiKeyMissing`, `.sessionMissing`, `.localLoginMissing` or `.notSignedIn`. Hand-written services take `fetch(source:)`; profiled ones read `ProfileContext.source`. `UsageRouteChoiceTests`.
+
+Every other provider states its one route in the same row (`Provider.statedRoute`): its `soleRoute` where it has one, else *GitHub account* (Copilot), *API key and address* (a gateway), *Browser session* (Qoder, Xiaomi, StepFun, Ollama Cloud) or *API key* by credential. Only extensions have no row; their pane names the program. `.automatic` is the default and each service owns its fallback, including Volcengine's preference for configured keys ([volcengine.md](volcengine.md)). A pinned route *reports* its failure instead of answering from elsewhere.
 
 - For Claude, `.desktopApp` is offered only on the **primary** Claude Code account; an added account must not be offered a route `fetchAdded` ignores. Likewise an added Grok account gets no CLI-login row: `fetchAdded` never touches `~/.grok/auth.json`.
-- `Provider.soleRoute` is an exhaustive switch (as a ternary it once made Grok's pane read “Antigravity's language server”); nil draws no row (Copilot and Grok Bot draw their own sign-in rows in `AccountConnectionGroup`; JetBrains AI draws its **JetBrains account** sign-in row above its route row).
+- `Provider.soleRoute` is an exhaustive switch (as a ternary it once made Grok's pane read “Antigravity's language server”); where it is nil, `statedRoute` names the route by its credential. Copilot, Grok Bot and JetBrains AI draw their own sign-in rows under the route row.
 
 ### Diagnostic route checks and repair
 

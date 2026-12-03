@@ -60,20 +60,156 @@ enum AntigravityCLIReader {
         default: ["antigravity-cli"]
         }
 
-        return folders.map {
-            root.appending(path: "\($0)/conversations", directoryHint: .isDirectory)
+        // **And where the titles are**, so the cache stamp moves when only a
+        // title or a subagent's parent changes (`conversations(beside:)`).
+        // Read for the stamp only: `records(roots:)` takes conversations
+        // from the `conversations` folders alone. The list is a WAL database,
+        // so its `-wal` is where a new title lands first.
+        return folders.flatMap { folder -> [URL] in
+            let client = root.appending(path: folder, directoryHint: .isDirectory)
+            return [
+                client.appending(path: "conversations", directoryHint: .isDirectory),
+                client.appending(path: "conversation_summaries.db"),
+                client.appending(path: "conversation_summaries.db-wal"),
+                client.appending(path: "annotations", directoryHint: .isDirectory),
+            ]
         }
     }
 
     static func records(roots: [URL]) -> [AgentUsageRecord] {
-        AgentLogIO.files(in: roots, extensions: ["db"]).flatMap(read)
+        let folders = roots.filter { $0.lastPathComponent == "conversations" }
+        var conversations = Conversations()
+        for root in folders { conversations.merge(self.conversations(beside: root)) }
+        return AgentLogIO.files(in: folders, extensions: ["db"]).flatMap { read($0, conversations: conversations) }
     }
 
-    // MARK: - One conversation
+    /// The conversations' titles, by conversation id, from beside
+    /// `conversations/`. The conversation databases carry none: without this
+    /// every session was listed under its folder's name.
+    ///
+    /// 1. **`conversation_summaries.db`**, the client's own list
+    ///    (`conversation_summaries.title`): the title it shows.
+    /// 2. **`annotations/<id>.pbtxt`**, a text-format line `title:"…"`, for a
+    ///    conversation the list has no title for.
+    ///
+    /// **A subagent's conversation is folded into its parent's** (the user's
+    /// call, 2026-12-02), as Claude Code's subagent transcripts are: its
+    /// records carry the top-level conversation's id and title, so the
+    /// session list has one row for the task, its tokens and money summed and
+    /// its span widened, instead of a row per subagent. `parent_conversation_id`
+    /// is followed to the top; a parent the list does not know leaves the
+    /// subagent its own row.
+    ///
+    /// Measured on the IDE's store on 2026-12-02: 30 conversations, 9 titled
+    /// in the list, 12 subagents with an empty title and a titled parent.
+    struct Conversations: Equatable {
+        var titles: [String: String] = [:]
+        /// A subagent's conversation id → its top-level conversation's.
+        var parents: [String: String] = [:]
 
-    private static func read(_ file: URL) -> [AgentUsageRecord] {
+        mutating func merge(_ other: Conversations) {
+            titles.merge(other.titles) { first, _ in first }
+            parents.merge(other.parents) { first, _ in first }
+        }
+
+        func session(of id: String) -> String { parents[id] ?? id }
+    }
+
+    static func titles(beside conversations: URL) -> [String: String] {
+        self.conversations(beside: conversations).titles
+    }
+
+    static func conversations(beside conversations: URL) -> Conversations {
+        let root = conversations.deletingLastPathComponent()
+        struct Summary { var title = ""; var parent = ""; var agent = "" }
+        var summaries: [String: Summary] = [:]
+        _ = AgentSQLite.read(at: root.appending(path: "conversation_summaries.db")) { database in
+            AgentSQLite.each(
+                database,
+                sql: "SELECT conversation_id, title, parent_conversation_id, agent_name FROM conversation_summaries"
+            ) { statement in
+                guard let id = AgentSQLite.text(statement, column: 0), !id.isEmpty else { return }
+                summaries[id] = Summary(
+                    title: AgentSQLite.text(statement, column: 1) ?? "",
+                    parent: AgentSQLite.text(statement, column: 2) ?? "",
+                    agent: AgentSQLite.text(statement, column: 3) ?? ""
+                )
+            }
+        }
+
+        func own(_ id: String) -> String? {
+            if let title = clean(summaries[id]?.title) { return title }
+            let file = root.appending(path: "annotations/\(id).pbtxt")
+            guard let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+            return clean(annotationTitle(text))
+        }
+
+        var titles: [String: String] = [:]
+        var parents: [String: String] = [:]
+        for id in summaries.keys {
+            if let title = own(id) { titles[id] = title }
+            // Up the chain to the conversation nobody opened, stopping at a
+            // parent the list does not have and at a loop.
+            var top = id
+            var visited: Set<String> = [id]
+            while let parent = summaries[top]?.parent, !parent.isEmpty, summaries[parent] != nil,
+                  visited.insert(parent).inserted {
+                top = parent
+            }
+            if top != id { parents[id] = top }
+        }
+        // A conversation only the annotations know.
+        let annotations = root.appending(path: "annotations", directoryHint: .isDirectory)
+        for file in (try? FileManager.default.contentsOfDirectory(at: annotations, includingPropertiesForKeys: nil)) ?? []
+        where file.pathExtension == "pbtxt" {
+            let id = file.deletingPathExtension().lastPathComponent
+            if titles[id] == nil, let title = own(id) { titles[id] = title }
+        }
+        return Conversations(titles: titles, parents: parents)
+    }
+
+    /// `title:"…"` from a text-format annotation, with its escapes undone.
+    /// Protobuf's text format writes non-ASCII as octal bytes (`\344\270\255`
+    /// for 中), so the title is rebuilt as bytes and read as UTF-8.
+    static func annotationTitle(_ text: String) -> String? {
+        // `title:"…"` as measured, or `title: "…"`, which the format allows.
+        guard let start = text.range(of: #"title:\s*""#, options: .regularExpression) else { return nil }
+        let bytes = Array(text[start.upperBound...].utf8)
+        var result: [UInt8] = []
+        var index = 0
+        while index < bytes.count {
+            let byte = bytes[index]
+            if byte == UInt8(ascii: "\"") { return String(decoding: result, as: UTF8.self) }
+            guard byte == UInt8(ascii: "\\"), index + 1 < bytes.count else {
+                result.append(byte)
+                index += 1
+                continue
+            }
+            let next = bytes[index + 1]
+            let octal = bytes[(index + 1)...].prefix(3).prefix { (UInt8(ascii: "0")...UInt8(ascii: "7")).contains($0) }
+            if octal.count == 3, let value = UInt8(String(decoding: octal, as: UTF8.self), radix: 8) {
+                result.append(value)
+                index += 4
+                continue
+            }
+            switch next {
+            case UInt8(ascii: "n"), UInt8(ascii: "t"), UInt8(ascii: "r"): result.append(UInt8(ascii: " "))
+            default: result.append(next)
+            }
+            index += 2
+        }
+        return nil
+    }
+
+    private static func clean(_ text: String?) -> String? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
+    }
+
+    private static func read(_ file: URL, conversations: Conversations) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database -> [AgentUsageRecord] in
             let session = DatabaseReaderSupport.stem(file)
+            let conversation = conversations.session(of: session)
             let anchor = trajectory(database)
             let steps = stepTimestamps(database)
             let generations = self.generations(database)
@@ -117,7 +253,8 @@ enum AntigravityCLIReader {
                             cacheRead: usage.cacheRead,
                             output: usage.output + usage.reasoning
                         ),
-                        sessionID: session,
+                        sessionID: conversation,
+                        title: conversations.titles[conversation],
                         project: anchor.workspace,
                         deduplicationID: usage.responseID.map {
                             "antigravity:\(session):\($0)"
@@ -170,8 +307,6 @@ enum AntigravityCLIReader {
         var usage: Usage?
         var explicitTimestamp: Date?
     }
-
-    // MARK: - Tables
 
     private static func trajectory(_ database: OpaquePointer) -> Anchor {
         var anchor = Anchor()
@@ -247,8 +382,6 @@ enum AntigravityCLIReader {
         return generations
     }
 
-    // MARK: - Fields
-
     /// A `{#1 seconds, #2 nanos}` timestamp. A non-positive or absurd seconds
     /// value is not a time.
     private static func timestamp(_ message: AntigravityWire.Message?) -> Date? {
@@ -258,7 +391,6 @@ enum AntigravityCLIReader {
         return Date(timeIntervalSince1970: Double(seconds) + Double(nanos) / 1_000_000_000)
     }
 
-    /// A `file://` URI as a path, or the string unchanged when it is not one.
     private static func path(fromURI uri: String) -> String? {
         if let url = URL(string: uri), url.isFileURL { return url.path }
         return uri
@@ -312,7 +444,6 @@ enum AntigravityCLIReader {
 /// Internal rather than private so a test can drive the wire rules directly,
 /// including overlong varints and lengths that run past the buffer.
 enum AntigravityWire {
-    // MARK: - Values
 
     enum Value: Equatable {
         case varint(UInt64)
@@ -336,18 +467,13 @@ enum AntigravityWire {
         }
     }
 
-    // MARK: - Messages
-
     struct Message: Equatable {
         private(set) var fields: [Int: [Value]] = [:]
 
-        /// The first value of a field, if it has one.
         subscript(number: Int) -> Value? { fields[number]?.first }
 
-        /// Every value of a repeated field.
         func all(_ number: Int) -> [Value] { fields[number] ?? [] }
 
-        /// A length-delimited field as a UTF-8 string.
         func string(_ number: Int) -> String? {
             guard let bytes = self[number]?.bytes else { return nil }
             let text = String(bytes: bytes, encoding: .utf8)?
@@ -366,8 +492,6 @@ enum AntigravityWire {
         guard let bytes = message?[number]?.bytes else { return nil }
         return decode(bytes)
     }
-
-    // MARK: - Decoding
 
     static func decode(_ data: Data) -> Message? { decode(Array(data)) }
 

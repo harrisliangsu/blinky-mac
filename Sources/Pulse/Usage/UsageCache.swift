@@ -297,8 +297,6 @@ actor UsageCache {
         return restored.current(at: Date())
     }
 
-    // MARK: - Disk
-
     private func load() -> [String: Stored] {
         if let readings { return readings }
 

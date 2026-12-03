@@ -7,10 +7,6 @@ import SwiftUI
 /// which is a glance; this answers "how heavily am I using this", which is a
 /// sit-down — and it is read off a few hundred megabytes of transcripts rather
 /// than a live endpoint.
-///
-/// Laid out as a grid of figures rather than a list of rows. Six numbers in a
-/// settings list is six lines to read in order; the same six in a grid can be
-/// taken in at once, which is what this pane is actually for.
 struct AccountUsageCard: View {
     let provider: Provider
     let ledger: UsageLedger
@@ -18,7 +14,6 @@ struct AccountUsageCard: View {
     var credits: CodexAccountUsage?
     var isReading = false
 
-    /// Roughly a month, which is the span most of the figures cover.
     private static let span = 31
 
     var body: some View {
@@ -97,8 +92,6 @@ struct AccountUsageCard: View {
         }
     }
 
-    // MARK: - Header
-
     /// The one-off credits that clear a rate limit early — the reason to open
     /// this pane before a long session rather than after one, so it leads.
     private func resetCredits(_ credits: CodexAccountUsage) -> some View {
@@ -139,14 +132,7 @@ struct AccountUsageCard: View {
         return String.localized("Next expires in \(remaining)")
     }
 
-    // MARK: - Figures
-
-    /// Four spans, each answering both halves of the same question at once.
-    ///
-    /// The money and the tokens for one span used to sit in separate cells,
-    /// which made them look like separate facts and left the reader pairing
-    /// them up by eye. They are one fact: what went through, and what it was
-    /// worth.
+    /// Four spans, each giving the money and the tokens for that span together.
     private var figures: some View {
         let recent = ledger.total(overLast: Self.span)
         let busiest = ledger.busiestDay(overLast: Self.span)
@@ -198,10 +184,7 @@ struct AccountUsageCard: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
 
-            // Money where there is money: this Mac's logs priced at API rates,
-            // or a provider's own log of what it charged.
             if ledger.origin == .localTranscripts || ledger.origin == .providerLogs {
-                // None of it priced: a dash, as the Token spend pane draws it.
                 Text(verbatim: cost.map { Self.money($0, currency: ledger.currency, isCharged: ledger.origin == .providerLogs) } ?? "—")
                     .font(.system(size: 17, weight: .semibold))
                     .monospacedDigit()
@@ -218,8 +201,6 @@ struct AccountUsageCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    // MARK: - Models
 
     /// One model's line in the table: its share of the month's tokens, its
     /// cache hit rate over the same month, and its speed and first-token wait
@@ -313,7 +294,6 @@ struct AccountUsageCard: View {
         .padding(.vertical, 12)
     }
 
-    /// A figure, or a faint dash where this model has none.
     private func cell(_ text: String?) -> some View {
         Text(verbatim: text ?? "–")
             .monospacedDigit()
@@ -328,8 +308,6 @@ struct AccountUsageCard: View {
         String.localized("\(value.formatted(.number.precision(.fractionLength(1)))) s")
     }
 
-    /// What the table's columns measure and over what span — said once, under
-    /// the card, in place of a paragraph under each list.
     private var tableNote: String? {
         guard !modelRows.isEmpty else { return nil }
         guard provider.timesLocalReplies else {
@@ -374,9 +352,8 @@ struct AccountUsageCard: View {
         }
     }
 
-    /// Where the money comes from, said plainly. It would be easy to read
-    /// these as a bill; they are not one, and the card shouldn't let anyone
-    /// believe otherwise.
+    /// Where the money comes from. These figures are not a bill, and the card must
+    /// not suggest they are.
     private var footnote: some View {
         VStack(alignment: .leading, spacing: 3) {
             if ledger.origin == .providerStatistics {
@@ -392,7 +369,7 @@ struct AccountUsageCard: View {
                 // the one history here that is a bill rather than an estimate.
                 Text(localized: "From \(provider.displayName)'s request log for the whole account — every machine and every app that uses it — with what each request was charged. The log keeps 30 days.")
             } else {
-                Text(localized: "From this Mac's \(provider.displayName) logs, priced at models.dev's API rates. You are on a subscription, so this is not a charge.")
+                Text(localized: "From this Mac's \(provider.displayName) logs, priced at published API rates. You are on a subscription, so this is not a charge.")
             }
 
             if !ledger.unpricedModels.isEmpty, ledger.origin == .localTranscripts {
@@ -404,8 +381,6 @@ struct AccountUsageCard: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 4)
     }
-
-    // MARK: - Formatting
 
     /// A day's or a period's money. **An estimate is converted** — no
     /// `currency`, or dollars from the price lists — into the currency chosen
@@ -434,8 +409,6 @@ struct AccountUsageCard: View {
 }
 
 private extension View {
-    /// The settings cards' own surface: the window's background, rounded,
-    /// with a hairline.
     func usageCard() -> some View {
         background(.background)
             .clipShape(.rect(cornerRadius: 10, style: .continuous))
@@ -449,10 +422,8 @@ private extension View {
 
 /// Daily totals as bars, oldest on the left.
 ///
-/// **Sized for the whole span, not for the days on record** — the same rule
-/// as the panel card's chart. A history two days old, divided across the
-/// width, drew two blocks each half the card wide; it now draws two bars at
-/// the left that the following days join.
+/// **Sized for the whole span, not for the days on record**, like the panel card's
+/// chart: a two-day history spread across the width drew two half-width blocks.
 struct DailyTokensChart: View {
     let days: [LedgerDay]
     let slots: Int
@@ -515,10 +486,9 @@ enum TokenCount {
         return number + unit
     }
 
-    /// The same figure as `short`, split at the unit: ("4.19", "亿"), ("5.9", "B"),
-    /// ("812", ""). The recap cards draw the number large and the unit small,
-    /// so they need the two apart — and take them from here so there is one
-    /// rule for where 万 and 亿 begin, not two.
+    /// The same figure as `short`, split at the unit: ("4.19", "亿"), ("5.9", "B"). The
+    /// recap cards draw number and unit at different sizes and share this rule for
+    /// where 万 and 亿 begin.
     static func parts(
         _ tokens: Int,
         units: (tenThousand: String, hundredMillion: String)?
@@ -534,12 +504,9 @@ enum TokenCount {
         }
     }
 
-    /// 万 is 10⁴ and 亿 is 10⁸, so the breaks fall in different places than
-    /// thousands do — 419,000,000 is 4.19亿, not "419 million".
-    ///
-    /// The two characters are handed in rather than written here: the same
-    /// arithmetic serves Japanese and Korean, which break at the same powers
-    /// and spell them differently. See `LocalizationSource.myriadUnits`.
+    /// 万 is 10⁴ and 亿 is 10⁸, so the breaks differ from thousands: 419,000,000 is
+    /// 4.19亿. The two characters are passed in because Japanese and Korean break at
+    /// the same powers and spell them differently (`LocalizationSource.myriadUnits`).
     private static func grouped(
         _ tokens: Int,
         _ units: (tenThousand: String, hundredMillion: String)
@@ -548,7 +515,6 @@ enum TokenCount {
         switch value {
         case 100_000_000...:
             let scaled = value / 100_000_000
-            // Three significant figures, which is what "419M" carried.
             return (format(scaled, decimals: scaled < 10 ? 2 : (scaled < 100 ? 1 : 0)), units.hundredMillion)
         case 10_000...:
             let scaled = value / 10_000

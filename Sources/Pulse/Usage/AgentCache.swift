@@ -24,6 +24,10 @@ enum AgentCache {
     /// were unpriced (#90).
     /// 13: Kimi's ledger also reads Kimi Code's store, and names its models.
     /// 14: Antigravity's `gemini-4-argon-trial` rows were unpriced.
+    /// 15: slots keep their money per model, which a limit scoped to some
+    /// models is priced from (`UsageLedger.cost(from:to:models:)`).
+    /// 16: Antigravity's subagent conversations are folded into their
+    /// parent's session, under its title.
     ///
     /// **A bump also tells `AgentArchive` the readers changed.** Its marks
     /// were taken under the old ones, so after a bump they stand only for
@@ -31,7 +35,7 @@ enum AgentCache {
     /// archive itself: it is a file of its own, and this cache is what the
     /// first marks are taken from — a stable read a store has deleted from
     /// since.
-    static let version = 14
+    static let version = 16
 
     /// Whether the stores' real inputs, and the money behind their cost, are
     /// the same as when the ledger was kept.
@@ -276,6 +280,10 @@ enum AgentCache {
         /// and a slot that silently decoded with none would let a drill-down
         /// mistake "no detail" for "no work".
         let models: [String: TokenTally]
+        /// Required for the same reason: a limit scoped to some models is
+        /// priced from it, and a slot that decoded with none would price that
+        /// limit at nothing (version 15).
+        let modelCosts: [String: Double]
         /// **Required, not defaulted.** Reply timings live on the slot, and a
         /// cache that decoded with none would show a model as having no speed
         /// when the speed was simply never saved. Missing it fails the decode
@@ -286,7 +294,8 @@ enum AgentCache {
 
         init(
             start: Date, tokens: Int, cost: Double, unpricedTokens: Int,
-            models: [String: TokenTally], timings: [String: ReplyTiming] = [:]
+            models: [String: TokenTally], timings: [String: ReplyTiming] = [:],
+            modelCosts: [String: Double]
         ) {
             self.start = start
             self.tokens = tokens
@@ -294,6 +303,7 @@ enum AgentCache {
             self.unpricedTokens = unpricedTokens
             self.models = models
             self.timings = timings
+            self.modelCosts = modelCosts
         }
     }
 
@@ -362,7 +372,8 @@ enum AgentCache {
             slots: saved.ledger.slots.map {
                 .init(
                     start: $0.start, tokens: $0.tokens, cost: $0.cost,
-                    unpricedTokens: $0.unpricedTokens, models: $0.models, timings: $0.timings
+                    unpricedTokens: $0.unpricedTokens, models: $0.models, timings: $0.timings,
+                    modelCosts: $0.modelCosts
                 )
             }
         )
@@ -400,7 +411,8 @@ enum AgentCache {
             slots: ledger.slots.map {
                 StoredSlot(
                     start: $0.start, tokens: $0.tokens, cost: $0.cost,
-                    unpricedTokens: $0.unpricedTokens, models: $0.models, timings: $0.timings
+                    unpricedTokens: $0.unpricedTokens, models: $0.models, timings: $0.timings,
+                    modelCosts: $0.modelCosts
                 )
             }
         )
@@ -446,7 +458,8 @@ extension AgentCache.StoredSession {
             slots: session.slots.map {
                 .init(
                     start: $0.start, tokens: $0.tokens, cost: $0.cost,
-                    unpricedTokens: $0.unpricedTokens, models: $0.models, timings: $0.timings
+                    unpricedTokens: $0.unpricedTokens, models: $0.models, timings: $0.timings,
+                    modelCosts: $0.modelCosts
                 )
             },
             days: session.days.map {
@@ -464,7 +477,8 @@ extension AgentCache.StoredSession {
             slots: slots.map {
                 .init(
                     start: $0.start, tokens: $0.tokens, cost: $0.cost,
-                    unpricedTokens: $0.unpricedTokens, models: $0.models, timings: $0.timings
+                    unpricedTokens: $0.unpricedTokens, models: $0.models, timings: $0.timings,
+                    modelCosts: $0.modelCosts
                 )
             },
             days: days.map {

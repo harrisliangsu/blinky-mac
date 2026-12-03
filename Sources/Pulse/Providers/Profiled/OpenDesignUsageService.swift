@@ -72,7 +72,6 @@ enum OpenDesignUsageService {
         let api: URL
     }
 
-    /// Who is asking, and how that goes on a request.
     enum Credential: Equatable {
         /// The console's cookies, as a `Cookie` header.
         case session(String)
@@ -94,7 +93,6 @@ enum OpenDesignUsageService {
             }
         }
 
-        /// The billing routes to try, in order.
         var routes: [String] {
             switch self {
             case .session: ["coding-plan-usage", "snapshot"]
@@ -131,6 +129,18 @@ enum OpenDesignUsageService {
         // app's login when there is one.
         let cookies = context.trimmedCredential.flatMap {
             ProviderProfile.keep($0, cookies: ["__Secure-better-auth.session_token", "__Secure-better-auth.*"])
+        }
+        // Pinned in Settings, only that route is asked, and its failure is
+        // its own: `.browserSession` the session, `.desktopApp` the app's login.
+        switch context.source {
+        case .browserSession:
+            guard let cookies else { return context.unavailable(.sessionMissing) }
+            return await read(with: .session(cookies), context: context, session: session)
+        case .desktopApp:
+            guard let saved = savedLogin(home: home) else { return context.unavailable(.localLoginMissing) }
+            return await read(with: .app(saved), context: context, session: session)
+        default:
+            break
         }
         let saved = savedLogin(home: home)
         if let cookies {
@@ -239,8 +249,6 @@ enum OpenDesignUsageService {
         return (chosen?["workspaceId"] as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    // MARK: - Reading the Coding Plan
-
     /// `{ tier, windows: [{ policyId, durationSeconds, usedCredits,
     /// remainingCredits, limitCredits, resetsAt }] }`, alone (the console's
     /// read) or as `codingPlan` beside `balanceUsd` (the daemon's). A window
@@ -278,7 +286,6 @@ enum OpenDesignUsageService {
         return context.reading(windows, plan: tier(plan["tier"]), creditBalance: balance, at: now)
     }
 
-    /// The kinds a Coding Plan window can be, by its length.
     private static func kind(lasting seconds: Int) -> UsageWindow.Kind? {
         switch seconds {
         case 5 * 3_600: .fiveHour
@@ -288,8 +295,6 @@ enum OpenDesignUsageService {
         default: nil
         }
     }
-
-    // MARK: - Reading the snapshot
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]

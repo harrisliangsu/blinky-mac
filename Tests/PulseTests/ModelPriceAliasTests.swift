@@ -85,7 +85,7 @@ struct ModelPriceAliasTests {
     func unknownModelsAreNotGuessed() {
         // The failure mode of a loose match is a model billed at another
         // model's rate, which is a wrong number that looks right.
-        #expect(Self.name("swe-2-high") == nil)
+        #expect(Self.name("swe-1-6-slow") == nil)
         #expect(Self.name("codex-auto-review") == nil)
         #expect(Self.name("") == nil)
     }

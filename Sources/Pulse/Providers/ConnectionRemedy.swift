@@ -8,10 +8,8 @@ enum ConnectionRemedy: Equatable {
     /// AI's, when the IDE saved no quota and JetBrains can be asked instead.
     case firstSignIn
     case editCredential
-    /// The server address, for a provider whose address is the reader's own.
-    /// Its own remedy rather than `editCredential`, which focuses the key
-    /// field — a button saying "Edit credential" under a message about an
-    /// address is a control pointing at the wrong row.
+    /// Not `editCredential`, which focuses the key field: "Edit credential"
+    /// under an address message points at the wrong row.
     case editAddress
     case readBrowser
     case connectStatusLine
@@ -59,8 +57,6 @@ enum ConnectionRemedy: Equatable {
              .stepFunSessionMissing, .stepFunSessionExpired: return .readBrowser
         case .claudeDesktopKeyRefused, .cursorKeyRefused, .unreachable, .systemProxyOff, .rateLimited,
              .serverError, .codexServerFailed, .extensionTimedOut, .extensionFailed: return .retry
-        // Its login is the program's own, so the page that says how an
-        // extension works is the nearest thing to a remedy Pulse has.
         case .extensionMissing, .extensionSignedOut: return .help
         case .sessionMissing, .sessionExpired: return .readBrowser
         case .localLoginMissing, .localLoginExpired, .localAppMissing, .localQuotaUnsaved, .noPlan: return .help

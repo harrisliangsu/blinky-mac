@@ -48,6 +48,11 @@ struct SpendSummary: Equatable, Sendable {
         var id: String { name }
 
         var share: Double = 0
+        /// The money for the priced part of its tokens, nil where none had a
+        /// price — so an unpriced model reads "—", never $0.
+        var cost: Double? = nil
+        /// Tokens with no price behind them; above zero, `cost` is a floor.
+        var unpricedTokens: Int = 0
 
         /// Classified kinds over the span. Nil when any of this model's
         /// tokens cannot be sorted into a kind — a missing per-model tally,
@@ -170,6 +175,9 @@ struct SpendSummary: Equatable, Sendable {
     /// total is a floor rather than a whole: the UI says "partial" instead of
     /// quietly under-reporting. It adds no tokens and changes no price.
     var hasPartialCounts = false
+    /// Whether a model in the span is priced at a rate the user set, which
+    /// the footnote then says (`CustomModelPrices`).
+    var usesCustomPrices = false
 
     /// Output tokens per second across every timed reply in the span.
     ///
@@ -417,6 +425,7 @@ struct SpendSummary: Equatable, Sendable {
         calendar: Calendar
     ) -> SpendSummary {
         var summary = SpendSummary()
+        let customPriced = Set(CustomModelPrices.load().keys)
 
         func inside(_ date: Date) -> Bool {
             (cutoff.map { date >= $0 } ?? true) && (upper.map { date < $0 } ?? true)
@@ -432,6 +441,8 @@ struct SpendSummary: Equatable, Sendable {
         var hourTokens: [Int: Int] = [:]
         var tally = TokenTally()
         var modelTokens: [String: Int] = [:]
+        var modelCost: [String: Double] = [:]
+        var modelUnpriced: [String: Int] = [:]
         var modelAgents: [String: Set<SpendAgent>] = [:]
         var unpriced: Set<String> = []
         var projectTokens: [Project.ID: Int] = [:]
@@ -527,6 +538,20 @@ struct SpendSummary: Equatable, Sendable {
                     let name = ledger.modelNames[model] ?? model
                     modelTokens[name, default: 0] += tokens
                     modelAgents[name, default: []].insert(agent)
+                    if customPriced.contains(model) { summary.usesCustomPrices = true }
+                    // The day's own money for the raw id, as priced when the
+                    // ledger was read. The model page's rule, so the list and
+                    // the page agree: only a split that accounts for every
+                    // token is costed.
+                    let accountsForAll = ModelSpendSummary.accountsForAll(
+                        tally: day.modelTallies[model], unclassified: day.modelUnclassifiedTokens[model], tokens: tokens
+                    )
+                    if accountsForAll, let money = day.modelCosts[model] {
+                        modelCost[name, default: 0] += money.total
+                        modelUnpriced[name, default: 0] += day.modelUnclassifiedTokens[model] ?? 0
+                    } else {
+                        modelUnpriced[name, default: 0] += tokens
+                    }
                     guard tokens > 0 else { continue }
                     // The day's combined tally is not this model's. A raw id
                     // with no tally of its own, or one that does not add up
@@ -650,6 +675,8 @@ struct SpendSummary: Equatable, Sendable {
                     // Sorted so a row's agents do not shuffle between reads.
                     agents: (modelAgents[name] ?? []).sorted { $0.displayName < $1.displayName },
                     share: overall > 0 ? Double(tokens) / Double(overall) : 0,
+                    cost: modelCost[name],
+                    unpricedTokens: min(modelUnpriced[name] ?? 0, tokens),
                     tally: split,
                     unclassifiedTokens: extra,
                     cacheMeasured: cacheMeasured,

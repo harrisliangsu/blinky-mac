@@ -65,6 +65,12 @@ struct ModelSpendSummary: Equatable, Sendable {
     }
 
     var name: String = ""
+    /// Every raw model id behind the name in the ledgers, the span's and
+    /// outside it — what a price set on the model's page is kept under
+    /// (`CustomModelPrices`).
+    var rawIDs: Set<String> = []
+    /// Whether one of those ids is priced at a rate the user set.
+    var usesCustomPrice = false
     var tokens: Int = 0
     /// The classified subset. Together with `unclassifiedTokens` it accounts
     /// for the span; nil where contributing detail was missing or broken.
@@ -212,6 +218,7 @@ struct ModelSpendSummary: Equatable, Sendable {
         var hoursComplete = true
         var pricedAny = false
         var found = false
+        var rawIDs: Set<String> = []
         var aggregate = false
         var partial = false
 
@@ -232,6 +239,12 @@ struct ModelSpendSummary: Equatable, Sendable {
 
             for day in ledger.days {
                 guard !Task.isCancelled else { return ModelSpendSummary(name: name) }
+                // Every raw id the name has ever had, not only the span's: a
+                // price set on the model's page is for the model, whichever
+                // span it was set from.
+                for (rawID, tokens) in day.models where tokens > 0 && (ledger.modelNames[rawID] ?? rawID) == name {
+                    rawIDs.insert(rawID)
+                }
                 if !inside(day.date) { continue }
                 for (rawID, tokens) in day.models
                 where tokens > 0 && (ledger.modelNames[rawID] ?? rawID) == name {
@@ -336,6 +349,8 @@ struct ModelSpendSummary: Equatable, Sendable {
 
         var summary = ModelSpendSummary()
         summary.name = name
+        summary.rawIDs = rawIDs
+        summary.usesCustomPrice = !rawIDs.isDisjoint(with: CustomModelPrices.load().keys)
         summary.tokens = dayTokens.values.reduce(0, +)
 
         // Every contributing model's split is present and matches its own
@@ -415,8 +430,6 @@ struct ModelSpendSummary: Equatable, Sendable {
         return summary
     }
 
-    // MARK: - Trend
-
     /// Output speed: all output over all timed seconds, so a long reply
     /// weighs what it wrote. First token: the mean over turns.
     static func speed(_ timing: ReplyTiming?, fewest: Int) -> Double? {
@@ -488,8 +501,6 @@ struct ModelSpendSummary: Equatable, Sendable {
         }
     }
 
-    // MARK: - Checked metadata
-
     /// Whether a raw id's classified kinds and its explicitly unclassified
     /// remainder account for exactly `tokens`.
     ///
@@ -498,7 +509,7 @@ struct ModelSpendSummary: Equatable, Sendable {
     /// zero and it must not trap, so it accounts for nothing and the tokens
     /// fall through to `unpricedTokens`. Only a genuine split — every piece
     /// non-negative and the whole fitting an `Int` — is priced.
-    private static func accountsForAll(
+    static func accountsForAll(
         tally: TokenTally?,
         unclassified: Int?,
         tokens: Int
@@ -539,8 +550,6 @@ struct ModelSpendSummary: Equatable, Sendable {
         let (sum, overflow) = lhs.addingReportingOverflow(rhs)
         return overflow ? nil : sum
     }
-
-    // MARK: - Sorting
 
     /// The day table's columns, and what it can be sorted by. Lives with the
     /// summary rather than the view: ordering is data, and the same question is

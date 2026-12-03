@@ -284,8 +284,7 @@ struct UsageTintTests {
         try body(defaults)
     }
 
-    // MARK: Light panel (#74)
-
+    // Light panel (#74).
     private static func resolved(_ colour: Color, _ scheme: ColorScheme) -> Color.Resolved {
         var environment = EnvironmentValues()
         environment.colorScheme = scheme

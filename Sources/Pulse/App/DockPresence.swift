@@ -115,8 +115,8 @@ final class DockPresence {
         }
     }
 
-    /// Closes every window the Dock icon stands for — the answer to the
-    /// Dock's Quit (`DockQuit`) — and the icon goes with the last of them.
+    /// Closes every window the Dock icon stands for (the answer to the Dock's
+    /// Quit, `DockQuit`); the icon goes with the last.
     func closeWindows() {
         for window in windows.allObjects where window.isVisible || window.isMiniaturized {
             window.close()

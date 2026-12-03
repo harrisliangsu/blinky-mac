@@ -114,7 +114,7 @@ A scheduled check notifies you first. Click the notification to open the update 
 </p>
 
 ### Spend, status and the rest
-- **Token spend** — what 54 local clients have used, priced at public API rates, by day, model and agent, over any span you choose. Under Token activity, Performance lists each model's cache hit rate, cache, input and output when the records classified them, and — when Claude Code, Codex, Grok, or Kimi can time a reply — the span's output speed and each timed model's speed, in tok/s, with the first-token wait. With Token spend on, the button on the usage card's header opens those lists beside the panel. Settings keeps the reading switch and Usage recaps. Share copies what that window is showing.
+- **Token spend** — what 54 local clients have used, priced at public API rates, by day, model and agent, over any span you choose. Any model's price can be set by hand. Under Token activity, Performance lists each model's cache hit rate, cache, input and output when the records classified them, and — when Claude Code, Codex, Grok, or Kimi can time a reply — the span's output speed and each timed model's speed, in tok/s, with the first-token wait. With Token spend on, the button on the usage card's header opens those lists beside the panel. Settings keeps the reading switch and Usage recaps. Share copies what that window is showing.
 - **Estimates in your currency** — dollars, yuan, Hong Kong or New Taiwan dollars, yen, won or roubles.
 - **Usage recaps** — shareable cards for a day, a week, a month or a year, built from the same records.
 - **Service status** — 44 providers' own status pages, and a notification when one reports an outage.

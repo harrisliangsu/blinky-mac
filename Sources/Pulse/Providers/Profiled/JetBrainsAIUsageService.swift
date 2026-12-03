@@ -74,7 +74,7 @@ enum JetBrainsAIUsageService {
     ///    IDEs; nothing is sent. A file left by an IDE no longer run keeps a
     ///    quota whose reset has passed; taken as an answer, it kept a signed-in
     ///    account off the network, and the cache then dropped the expired
-    ///    window, so nothing showed at all (found in review).
+    ///    window, so nothing showed at all.
     /// 2. Otherwise, signed in: JetBrains.
     /// 3. Otherwise the file's reason (`.localQuotaUnsaved`, `.localAppMissing`,
     ///    …), whose remedy offers the sign-in.
@@ -89,6 +89,20 @@ enum JetBrainsAIUsageService {
         online: (AccountCredentials, ProfileContext) async -> ProviderUsage,
         now: Date = Date()
     ) async -> ProviderUsage {
+        // Pinned in Settings: `.desktopApp` is the IDE's file alone, as it
+        // stands; `.pulseSignIn` asks JetBrains alone.
+        switch context.source {
+        case .desktopApp:
+            return local
+        case .pulseSignIn:
+            switch storedLogin {
+            case .none: return context.unavailable(.notSignedIn)
+            case .unreadable: return context.unavailable(.signedOut)
+            case .login(let login): return await online(login, context)
+            }
+        default:
+            break
+        }
         if local.state == .live, isCurrent(local, at: now) { return local }
         switch storedLogin {
         case .none: return local
@@ -103,14 +117,12 @@ enum JetBrainsAIUsageService {
         !usage.windows.isEmpty && usage.windows.allSatisfy { ($0.resetsAt ?? .distantFuture) > now }
     }
 
-    /// What the IDE's file says, or why it says nothing.
     static func localReading(_ context: ProfileContext, home: URL) -> ProviderUsage {
         guard let file = newestQuotaFile(home: home) else { return context.unavailable(.localAppMissing) }
         guard let data = try? Data(contentsOf: file) else { return context.unavailable(.unreadableReply) }
         return reading(from: data, context: context)
     }
 
-    /// The quota file written last, across every IDE that has one.
     static func newestQuotaFile(home: URL) -> URL? {
         let files = FileManager.default
         let candidates = settingsRoots.flatMap { root -> [URL] in
@@ -126,8 +138,6 @@ enum JetBrainsAIUsageService {
         }
         return candidates.max { modified($0) < modified($1) }
     }
-
-    // MARK: - Reading the file
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let document = try? XMLDocument(data: data) else { return context.unavailable(.unreadableReply) }

@@ -163,9 +163,8 @@ extension AppSettings {
         return "\(code)-\(manualExchangeRates[code] ?? 0)-\(exchangeRates?.rates[code] ?? 0)"
     }
 
-    /// Puts the stored language into effect. Deliberately not done in `init`:
-    /// that would let any throwaway instance — a SwiftUI preview, say — reset
-    /// the language the app is actually running in.
+    /// Puts the stored language into effect. Not done in `init`, so a throwaway
+    /// instance (a SwiftUI preview) cannot reset the running app's language.
     func applyLanguage() {
         LocalizationSource.use(language)
     }
