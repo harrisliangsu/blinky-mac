@@ -6,22 +6,22 @@
         <description>Updates for Blinky.</description>
         <language>zh-CN</language>
         <item>
-            <title>1.5.53</title>
-            <pubDate>Wed, 02 Dec 2026 05:06:11 -0000</pubDate>
-            <sparkle:version>1.5.53</sparkle:version>
-            <sparkle:shortVersionString>1.5.53</sparkle:shortVersionString>
+            <title>1.5.55</title>
+            <pubDate>Thu, 03 Dec 2026 10:41:11 -0000</pubDate>
+            <sparkle:version>1.5.55</sparkle:version>
+            <sparkle:shortVersionString>1.5.55</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.53</link>
+            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.55</link>
             <description><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.53</h2><ul><li><strong>显示 Antigravity 的 Claude 额度。</strong> 官方 CLI 未提供重置时间时，仍显示 5 小时和每周额度。<a href="https://github.com/harrisliangsu/blinky-mac/pull/133">#133</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.53">在 GitHub 查看更新说明</a></p>]]></description>
-            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.53/Blinky-1.5.53.zip"
-                       length="24506857"
+</style><h2>Blinky 1.5.55</h2><ul><li><strong>Antigravity 的额度只通过 Google 官方 CLI 查询。</strong> 个人额度为可选功能，有网络时手动刷新。如果 CLI 要求登录，请按官方 CLI 的流程操作。</li><li><strong>不再读取或展示 Antigravity 的 Token 消耗历史。</strong> Blinky 不读取该服务的私有会话数据库或本地采集记录。其他服务商不受影响。</li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.55">在 GitHub 查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.55/Blinky-1.5.55.zip"
+                       length="24647752"
                        type="application/octet-stream"
-                       sparkle:edSignature="B7qRuj8myi40VjgQWYj7sucu+vi3txUZ4I5E0QhME4d8fs/Cj8aldS1rG5PJ1fJPnDZziIlORw0GagXIctjbBw==" />
+                       sparkle:edSignature="P+xOvtsfrTXtfzG1s/8HBHu63gHa1tN36MjjCR6l62U6OmliSiYUVTdWdVM2GXqvQaGOlEm55JipiQ+RUFUMCw==" />
         </item>
     </channel>
 </rss>
