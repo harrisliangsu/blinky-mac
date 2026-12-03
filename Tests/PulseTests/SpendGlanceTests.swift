@@ -684,7 +684,7 @@ struct SpendGlanceTests {
         summary.unpricedModels = ["hidden-model"]
         let notes = SpendGlanceNotes.sections(summary: summary, unreadNames: ["Gemini CLI", "Zed"])
         #expect(notes.estimate.map(\.text) == [
-            "Usage records, estimated at models.dev API rates—not an actual bill.",
+            "Usage records, estimated at published API rates—not an actual bill.",
             "1 models without public pricing: tokens only.",
         ])
         #expect(notes.unread == ["Gemini CLI", "Zed"])
