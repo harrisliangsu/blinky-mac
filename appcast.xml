@@ -6,34 +6,34 @@
         <description>Updates for Blinky.</description>
         <language>zh-CN</language>
         <item>
-            <title>1.5.53</title>
-            <pubDate>Wed, 02 Dec 2026 05:06:11 -0000</pubDate>
-            <sparkle:version>1.5.53</sparkle:version>
-            <sparkle:shortVersionString>1.5.53</sparkle:shortVersionString>
+            <title>1.5.54</title>
+            <pubDate>Thu, 03 Dec 2026 04:46:31 -0000</pubDate>
+            <sparkle:version>1.5.54</sparkle:version>
+            <sparkle:shortVersionString>1.5.54</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.53</link>
+            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.54</link>
             <description xml:lang="zh-Hans"><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.53</h2><ul><li><strong>显示 Antigravity 的 Claude 额度。</strong> 官方 CLI 未提供重置时间时，仍显示 5 小时和每周额度。<a href="https://github.com/harrisliangsu/blinky-mac/pull/133">#133</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.53">在 GitHub 查看更新说明</a></p>]]></description>
+</style><h2>Blinky 1.5.54</h2><ul><li><strong>Antigravity 在没有网络或 CLI 未登录时不会打开浏览器。</strong> 这台 Mac 没有网络时不会启动 <code>agy</code>，后台读取也不会打开 Google 的登录页。个人额度仍在「设置 → 供应商 → Antigravity」中选择 CLI 后手动刷新。<a href="https://github.com/qunqin24/Pulse/pull/134">#134</a></li><li><strong>每个服务商的「连接」都以「用量来源」开头。</strong> 有多条读取途径时可以在这里选择；只有一条时会写明途径。在「设置 → 供应商」中查看。</li><li><strong>可以设置模型价格，模型列表显示金额。</strong> 在「Token 消耗」中打开一个模型，可以设置价格或恢复公布的价格。模型列表在 token 数上方显示该金额。</li><li><strong>Devin 列出的模型按 Devin 公布的价格估算。</strong> SWE-2、SWE-2.1 以及 Devin 价格页上的其他 Cognition 模型，按这些价格计入「Token 消耗」。<a href="https://github.com/qunqin24/Pulse/issues/105">#105</a></li><li><strong>Antigravity 的额度价值按模型组自己的模型估算。</strong> 每个模型组的推算金额只使用该组包含的模型。</li><li><strong>Antigravity 的会话使用对话自己的标题。</strong> 「Token 消耗」读取 Antigravity 保存的标题，并把子代理的用量计入打开它的那次对话。</li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.54">在 GitHub 查看更新说明</a></p>]]></description>
             <description xml:lang="zh-Hant"><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.53</h2><ul><li><strong>显示 Antigravity 的 Claude 额度。</strong> 官方 CLI 未提供重置时间时，仍显示 5 小时和每周额度。<a href="https://github.com/harrisliangsu/blinky-mac/pull/133">#133</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.53">在 GitHub 查看更新说明</a></p>]]></description>
+</style><h2>Blinky 1.5.54</h2><ul><li><strong>Antigravity 在没有网络或 CLI 未登录时不会打开浏览器。</strong> 这台 Mac 没有网络时不会启动 <code>agy</code>，后台读取也不会打开 Google 的登录页。个人额度仍在「设置 → 供应商 → Antigravity」中选择 CLI 后手动刷新。<a href="https://github.com/qunqin24/Pulse/pull/134">#134</a></li><li><strong>每个服务商的「连接」都以「用量来源」开头。</strong> 有多条读取途径时可以在这里选择；只有一条时会写明途径。在「设置 → 供应商」中查看。</li><li><strong>可以设置模型价格，模型列表显示金额。</strong> 在「Token 消耗」中打开一个模型，可以设置价格或恢复公布的价格。模型列表在 token 数上方显示该金额。</li><li><strong>Devin 列出的模型按 Devin 公布的价格估算。</strong> SWE-2、SWE-2.1 以及 Devin 价格页上的其他 Cognition 模型，按这些价格计入「Token 消耗」。<a href="https://github.com/qunqin24/Pulse/issues/105">#105</a></li><li><strong>Antigravity 的额度价值按模型组自己的模型估算。</strong> 每个模型组的推算金额只使用该组包含的模型。</li><li><strong>Antigravity 的会话使用对话自己的标题。</strong> 「Token 消耗」读取 Antigravity 保存的标题，并把子代理的用量计入打开它的那次对话。</li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.54">在 GitHub 查看更新说明</a></p>]]></description>
             <description xml:lang="en"><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.53</h2><ul><li><strong>Show Antigravity’s Claude quota.</strong> The five-hour and weekly limits stay visible even when the official CLI provides no reset date. <a href="https://github.com/harrisliangsu/blinky-mac/pull/133">#133</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.53">Release notes on GitHub</a></p>]]></description>
-            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.53/Blinky-1.5.53.zip"
-                       length="24506857"
+</style><h2>Blinky 1.5.54</h2><ul><li><strong>Antigravity does not open a browser when the Mac is offline or the CLI is signed out.</strong> A refresh does not start <code>agy</code> while there is no network route, and a background read cannot open Google&#x27;s sign-in page. Personal quota is still the optional CLI reading under Settings → Providers → Antigravity, after a manual refresh. <a href="https://github.com/qunqin24/Pulse/pull/134">#134</a></li><li><strong>Every provider&#x27;s Connection group starts with Read usage from.</strong> A provider with more than one route offers the choice there; a provider with one route names that route. Open it under Settings → Providers.</li><li><strong>A model&#x27;s price can be set, and the model list shows its amount.</strong> Under Token spend, open a model to set a price or restore the published rate. The model list shows that amount above the model&#x27;s tokens.</li><li><strong>Devin&#x27;s listed models are priced at Devin&#x27;s published rates.</strong> SWE-2, SWE-2.1 and the other Cognition models on Devin&#x27;s price page are estimated at those rates in Token spend. <a href="https://github.com/qunqin24/Pulse/issues/105">#105</a></li><li><strong>Antigravity&#x27;s estimated value uses each model group&#x27;s own models.</strong> A group&#x27;s estimate is priced from the models that group contains.</li><li><strong>Antigravity sessions use the conversation&#x27;s own title.</strong> Token spend reads the title Antigravity saved and counts a subagent&#x27;s work on the conversation that opened it.</li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.54">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.54/Blinky-1.5.54.zip"
+                       length="24682929"
                        type="application/octet-stream"
-                       sparkle:edSignature="B7qRuj8myi40VjgQWYj7sucu+vi3txUZ4I5E0QhME4d8fs/Cj8aldS1rG5PJ1fJPnDZziIlORw0GagXIctjbBw==" />
+                       sparkle:edSignature="2e4ISZySXwXU3HVYPzP57eIfPvGggGSkh57WpZNGNj6fmz9Wnwf8SOGcxhrfSseSE8HhdYg458NStKQ6+Jc2Dg==" />
         </item>
     </channel>
 </rss>
