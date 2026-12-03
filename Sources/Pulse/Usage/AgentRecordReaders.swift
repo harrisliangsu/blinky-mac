@@ -6,8 +6,8 @@ import Foundation
 /// **One router, six families.** Each family owns its products' formats and
 /// identities: `SessionLogReaders` (Group A's ten session logs),
 /// `EditorLogReaders` (Group B's nine editor stores), `DatabaseLogReaders`
-/// (Group C's nine databases), `StructuredLogReaders` (Group D's eleven
-/// structured stores), `CapturedUsageReaders` (Group E's six explicit
+/// (Group C's eight databases), `StructuredLogReaders` (Group D's eleven
+/// structured stores), `CapturedUsageReaders` (Group E's five explicit
 /// exports/captures) and `CopilotLogReader` (Group F's one client). This type
 /// only answers *which family a canonical client belongs to* and forwards the
 /// two questions a caller has — where its roots are (`inputs`) and what
@@ -16,7 +16,7 @@ import Foundation
 /// **The dispatch is exhaustive on purpose.** A client is routed by its
 /// membership in a family's `supportedClients`, never by a `default` arm that
 /// swallows a case nobody implemented. The catalogue test asserts the union is
-/// exactly the forty-six non-legacy clients and that every one of them routes
+/// exactly the forty-four enabled non-legacy clients and that every one of them routes
 /// to a family, so a client added to `SpendAgent` without a reader fails the
 /// test instead of quietly reporting nothing.
 ///

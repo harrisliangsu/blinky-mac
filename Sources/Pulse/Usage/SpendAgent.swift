@@ -360,7 +360,7 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     /// not claimed as a native transcript.
     var requiresUsageExport: Bool {
         switch self {
-        case .cursor, .antigravity, .trae, .warp, .hindsight, .mcode: true
+        case .cursor, .trae, .warp, .hindsight, .mcode: true
         default: false
         }
     }
@@ -420,6 +420,16 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Retired identifiers remain decodable, but do not participate in any spend surface.
+    var supportsTokenSpend: Bool {
+        switch self {
+        case .antigravity, .antigravityCLI, .antigravityIDE: false
+        default: true
+        }
+    }
+
+    static var tokenSpendAgents: [SpendAgent] { allCases.filter(\.supportsTokenSpend) }
+
     private static var home: URL { URL(fileURLWithPath: NSHomeDirectory()) }
 
     private static var environment: [String: String] { ProcessInfo.processInfo.environment }
@@ -437,7 +447,7 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     /// Code's store beside the Kimi CLI's, which honours `KIMI_CODE_HOME`; the
     /// rest are resolved by their family, which does.
     func inputs(home: URL, environment: [String: String]) -> [URL] {
-        guard !Task.isCancelled else { return [] }
+        guard supportsTokenSpend, !Task.isCancelled else { return [] }
         return switch self {
         case .claudeCode: [home.appending(path: ".claude/projects")]
         // An archived session is still work done; `UsageLedgerReader` reads both.
@@ -463,7 +473,7 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     func stores(home: URL, environment: [String: String]) -> [URL] {
         // Antigravity has no documented local transcript or Tokscale cache
         // integration. Keep identifiers for old cache loads, but never scan.
-        guard self != .antigravity, self != .antigravityCLI, self != .antigravityIDE else { return [] }
+        guard supportsTokenSpend else { return [] }
         let existing = inputs(home: home, environment: environment)
             .filter { FileManager.default.fileExists(atPath: $0.path) }
 
@@ -508,6 +518,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
 
     /// The agents whose roots exist under an injected home and environment.
     static func present(home: URL, environment: [String: String]) -> [SpendAgent] {
-        allCases.filter { !$0.stores(home: home, environment: environment).isEmpty }
+        tokenSpendAgents.filter { !$0.stores(home: home, environment: environment).isEmpty }
     }
 }

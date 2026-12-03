@@ -278,7 +278,7 @@ struct AntigravityCLITests {
         #expect(failed.attempts.map(\.route) == [.antigravityCLI])
     }
 
-    // MARK: - Never a browser, never offline (#134)
+    // MARK: - Official CLI environment and offline gate
 
     @Test("Without a network the CLI is not started")
     func offlineIsNotAsked() async {
@@ -288,32 +288,12 @@ struct AntigravityCLITests {
         #expect(await AntigravityUsageService.askCLI(missing, offline: false) == .notAsked(.antigravityCLIMissing))
     }
 
-    @Test("The folder whose open opens nothing comes first on agy's PATH")
-    func openerLeadsPath() {
+    @Test("The CLI keeps its normal executable and home paths")
+    func normalCLIEnvironment() {
         let environment = AntigravityUsageService.cliEnvironment(
             binary: URL(fileURLWithPath: "/Users/me/.local/bin/agy"),
-            inherited: ["PATH": "/usr/bin:/bin", "HOME": "/Users/me"],
-            openerFolder: URL(fileURLWithPath: "/tmp/Pulse-agy-opener"))
-        #expect(environment["PATH"] == "/tmp/Pulse-agy-opener:/Users/me/.local/bin:/usr/bin:/bin")
+            inherited: ["PATH": "/usr/bin:/bin", "HOME": "/Users/me"])
+        #expect(environment["PATH"] == "/Users/me/.local/bin:/usr/bin:/bin")
         #expect(environment["HOME"] == "/Users/me")
-
-        let without = AntigravityUsageService.cliEnvironment(
-            binary: URL(fileURLWithPath: "/Users/me/.local/bin/agy"),
-            inherited: ["PATH": "/usr/bin:/bin"], openerFolder: nil)
-        #expect(without["PATH"] == "/Users/me/.local/bin:/usr/bin:/bin")
-    }
-
-    @Test("The written open runs, succeeds and prints nothing")
-    func openerOpensNothing() async throws {
-        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: base) }
-        let folder = try #require(AntigravityUsageService.browserlessOpener(in: base))
-        // Written again over itself without complaint.
-        #expect(AntigravityUsageService.browserlessOpener(in: base) == folder)
-
-        let result = await BoundedProcess.run(
-            folder.appendingPathComponent("open"), ["https://accounts.google.com/"],
-            environment: [:], deadline: 5, outputCeiling: 1024)
-        #expect(result == .success(Data()))
     }
 }

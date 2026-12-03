@@ -17,12 +17,12 @@ struct SpendAgentCatalogTests {
     ]
 
     private static var newClients: [SpendAgent] {
-        SpendAgent.allCases.filter { !legacy.contains($0) }
+        SpendAgent.tokenSpendAgents.filter { !legacy.contains($0) }
     }
 
     /// Group E: read only from an explicit export, cache or capture.
     private static let capture: Set<SpendAgent> = [
-        .cursor, .antigravity, .trae, .warp, .hindsight, .mcode,
+        .cursor, .trae, .warp, .hindsight, .mcode,
     ]
 
     /// The three whose stores expose no usable token counters.
@@ -42,12 +42,12 @@ struct SpendAgentCatalogTests {
         "cherrystudio", "commandcode", "opencodereview", "zcode",
         // Group C: databases.
         "hermes", "goose", "zed", "kiro", "crush", "unsloth",
-        "antigravity-cli", "antigravity-ide", "micode", "devin-desktop",
+        "micode", "devin-desktop",
         // Group D: structured logs.
         "mux", "codebuff", "freebuff", "jcode", "augment", "gjc",
         "junie", "dsh", "fx", "lmstudio", "reasonix",
         // Group E: explicit exports and captures.
-        "cursor", "antigravity", "trae", "warp", "hindsight", "mcode",
+        "cursor", "trae", "warp", "hindsight", "mcode",
         // Group F: Copilot.
         "copilot",
     ]
@@ -60,17 +60,17 @@ struct SpendAgentCatalogTests {
         return root
     }
 
-    @Test("The catalogue is the seven legacy readers plus the forty-seven new clients")
+    @Test("The catalogue is the seven legacy readers plus the forty-four newer sources")
     func catalogueSize() {
-        #expect(SpendAgent.allCases.count == 54)
+        #expect(SpendAgent.tokenSpendAgents.count == 51)
         #expect(SpendAgent.allCases.filter { Self.legacy.contains($0) }.count == 7)
-        #expect(Self.newClients.count == 47)
+        #expect(Self.newClients.count == 44)
     }
 
-    @Test("The canonical id inventory is exactly the fifty-four clients")
+    @Test("The canonical id inventory is exactly the fifty-one enabled sources")
     func canonicalInventory() {
-        let ids = Set(SpendAgent.allCases.map(\.sourceID))
-        #expect(ids.count == 54)
+        let ids = Set(SpendAgent.tokenSpendAgents.map(\.sourceID))
+        #expect(ids.count == 51)
         #expect(ids == Self.canonicalIDs)
         // The two spellings that are not the case name or a plain conversion.
         #expect(SpendAgent.claudeCode.sourceID == "claude")
@@ -89,7 +89,43 @@ struct SpendAgentCatalogTests {
                 "\(agent.sourceID) has no route"
             )
         }
-        #expect(AgentRecordReaders.supportedClients.count == 47)
+        #expect(AgentRecordReaders.supportedClients.count == 44)
+    }
+
+    @Test("Antigravity quota identifiers never resolve files or appear in Token Spend")
+    func retiredAntigravitySources() async throws {
+        let home = try Self.temporary("retired-antigravity")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let environment = ["GEMINI_CLI_HOME": home.appending(path: "gemini").path,
+                           "TOKSCALE_CONFIG_DIR": home.appending(path: "tokscale").path]
+        let roots = ["gemini/antigravity-cli/conversations",
+                     "gemini/antigravity/conversations", "gemini/antigravity-ide/conversations",
+                     "gemini/antigravity-cli/annotations", "tokscale/antigravity-cache/sessions",
+                     "Library/Application Support/Pulse/UsageImports/antigravity"]
+            .map { home.appending(path: $0) }
+        for root in roots {
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        }
+        let cachedData = home.appending(path: "existing-cache")
+        let stamp = AgentCache.stamp(for: [], prices: [:])
+        AgentCache.save(.empty, stamp: stamp, for: .qwen, at: cachedData)
+        #expect(AgentCache.load(.qwen, at: cachedData) != nil)
+        let actor = AgentLedgers(home: home, environment: environment, cacheDirectory: home, prices: { [:] })
+        let retired: [SpendAgent] = [.antigravityCLI, .antigravityIDE, .antigravity]
+        for agent in retired {
+            #expect(!agent.supportsTokenSpend)
+            #expect(!SpendAgent.tokenSpendAgents.contains(agent))
+            #expect(agent.inputs(home: home, environment: environment).isEmpty)
+            #expect(agent.stores(home: home, environment: environment).isEmpty)
+            #expect(AgentRecordReaders.family(for: agent.sourceID) == nil)
+            #expect(AgentRecordReaders.read(client: agent.sourceID, roots: roots).records.isEmpty)
+            #expect(AgentCache.load(agent, at: cachedData) == nil)
+            #expect(AgentArchive.load(for: agent, directory: home) == nil)
+            #expect(await actor.ledger(for: agent).allTime.tokens == 0)
+            #expect(await actor.ledger(for: agent, provider: "google").allTime.tokens == 0)
+        }
+        let result = try await actor.scan()
+        #expect(retired.allSatisfy { result.ledgers[$0] == nil && result.notes[$0] == nil })
     }
 
     @Test("The seven legacy clients are not catalog clients")

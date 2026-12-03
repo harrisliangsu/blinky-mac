@@ -42,7 +42,7 @@ final class SpendPaneModel {
     /// pane so a silent source is not mistaken for a zero reading. Not
     /// span-dependent: "nothing was read" is the same answer over any span.
     var spendNoRecords: [SpendAgent] {
-        SpendAgent.allCases.filter { spendLedgers[$0]?.allTime.tokens == 0 }
+        SpendAgent.tokenSpendAgents.filter { spendLedgers[$0]?.allTime.tokens == 0 }
     }
     /// Whether any present source held history a reader could not decode —
     /// a compressed transcript, say. The pane shows a short generic status

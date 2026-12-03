@@ -81,22 +81,10 @@ extension AntigravityUsageService {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.GeminiMacOS")
     }
 
-    /// No undocumented auth switches. The official CLI handles its own
-    /// sign-in and returns an error for a non-interactive session.
-    ///
-    /// `openerFolder`, when set, is placed first on `PATH` so `agy`'s `open`
-    /// does nothing (#134). A usage probe that does not pass one keeps the
-    /// documented environment.
-    static func cliEnvironment(
-        binary: URL,
-        inherited: [String: String] = BoundedProcess.inheritedEnvironment,
-        openerFolder: URL? = nil
-    ) -> [String: String] {
-        var environment = BoundedProcess.environment(leading: binary, over: inherited)
-        if let folder = openerFolder?.path, let path = environment["PATH"] {
-            environment["PATH"] = folder + ":" + path
-        }
-        return environment
+    /// Use the documented, unmodified CLI; do not intercept its own sign-in behavior.
+    static func cliEnvironment(binary: URL, inherited: [String: String] = BoundedProcess.inheritedEnvironment)
+        -> [String: String] {
+        BoundedProcess.environment(leading: binary, over: inherited)
     }
 
     /// - Parameter offline: whether macOS reports no route out at all.
@@ -111,7 +99,7 @@ extension AntigravityUsageService {
     /// One probe, with no opinion about whether it should have been started.
     /// `askCLI` is the gate in front of this.
     static func askCLINow(_ binary: URL) async -> CLIAnswer {
-        let environment = cliEnvironment(binary: binary, openerFolder: browserlessOpener())
+        let environment = cliEnvironment(binary: binary)
 
         switch await BoundedProcess.run(
             binary, ["--version"],
@@ -171,24 +159,6 @@ extension AntigravityUsageService {
 
     private static func combined(_ error: String, _ output: Data) -> String {
         error + "\n" + (String(data: output, encoding: .utf8) ?? "")
-    }
-
-    /// **A background read never opens a browser** (#134). When `agy` thinks it
-    /// is signed out, print mode runs `open` on Google's sign-in address, found
-    /// on `PATH` (`BROWSER` is not read). A leading folder whose `open` does
-    /// nothing makes the run fail as signed out without opening a page.
-    static func browserlessOpener(in base: URL = FileManager.default.temporaryDirectory) -> URL? {
-        let folder = base.appendingPathComponent("Pulse-agy-opener", isDirectory: true)
-        let opener = folder.appendingPathComponent("open")
-        let script = Data("#!/bin/sh\n# Blinky runs agy in the background; it opens nothing (#134).\nexit 0\n".utf8)
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            if (try? Data(contentsOf: opener)) != script { try script.write(to: opener, options: .atomic) }
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: opener.path)
-            return folder
-        } catch {
-            return nil
-        }
     }
 
     /// Whether `agy --version` names a version at or past `cliMinimumVersion`.

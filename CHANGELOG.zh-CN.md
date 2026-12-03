@@ -6,6 +6,11 @@
 Sparkle 更新窗口优先使用本文件（中文）；缺条目时回退英文 CHANGELOG.md。GitHub Release 仍由 [Scripts/release-notes.py](Scripts/release-notes.py) 生成双语正文。
 在打 tag 之前写好 `## x.y.z` 条目；语法与英文相同：列表、`**粗体**`、`` `代码` ``、`[链接](https://example.com)`。
 
+## 1.5.55
+
+- **Antigravity 的额度只通过 Google 官方 CLI 查询。** 个人额度为可选功能，有网络时手动刷新。如果 CLI 要求登录，请按官方 CLI 的流程操作。
+- **不再读取或展示 Antigravity 的 Token 消耗历史。** Blinky 不读取该服务的私有会话数据库或本地采集记录。其他服务商不受影响。
+
 ## 1.5.54
 
 - **Antigravity 在没有网络或 CLI 未登录时不会打开浏览器。** 这台 Mac 没有网络时不会启动 `agy`，后台读取也不会打开 Google 的登录页。个人额度仍在「设置 → 供应商 → Antigravity」中选择 CLI 后手动刷新。[#134](https://github.com/qunqin24/Pulse/pull/134)

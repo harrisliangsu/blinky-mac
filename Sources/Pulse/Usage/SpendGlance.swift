@@ -638,8 +638,8 @@ struct SpendGlanceActivity: Equatable, Sendable {
         var tokensByDay: [Date: Int] = [:]
         var partial = false
         var first: Date?
-        for ledger in ledgers.values {
-            guard ledger.origin.supportsTokenSpend else { continue }
+        for (agent, ledger) in ledgers {
+            guard agent.supportsTokenSpend, ledger.origin.supportsTokenSpend else { continue }
             var contributes = false
             for day in ledger.days where day.tokens > 0 {
                 let date = calendar.startOfDay(for: day.date)
