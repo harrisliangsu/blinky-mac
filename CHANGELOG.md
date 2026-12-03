@@ -10,6 +10,11 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.55
+
+- **Antigravity quota uses only Google's official CLI.** Personal quota is optional and reads only on manual refresh, after the Mac has a network route. If the CLI asks you to sign in, follow the official CLI flow.
+- **Antigravity Token spend history is no longer read or shown.** Blinky does not read the private conversation database or locally captured sessions. Other providers are unchanged.
+
 ## 1.5.54
 
 - **Antigravity does not open a browser when the Mac is offline or the CLI is signed out.** A refresh does not start `agy` while there is no network route, and a background read cannot open Google's sign-in page. Personal quota is still the optional CLI reading under Settings → Providers → Antigravity, after a manual refresh. [#134](https://github.com/qunqin24/Pulse/pull/134)

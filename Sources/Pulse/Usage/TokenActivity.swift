@@ -153,11 +153,11 @@ struct TokenActivity: Equatable, Sendable {
         var tokensByDay: [Date: Int] = [:]
         var partial = false
         var first: Date?
-        for ledger in ledgers.values {
+        for (agent, ledger) in ledgers {
             guard !Task.isCancelled else { return TokenActivity() }
             // The same gate the whole pane applies: a provider's own
             // statistics carry no money and are not counted anywhere here.
-            guard ledger.origin.supportsTokenSpend else { continue }
+            guard agent.supportsTokenSpend, ledger.origin.supportsTokenSpend else { continue }
             var contributes = false
             for day in ledger.days where day.tokens > 0 {
                 let date = calendar.startOfDay(for: day.date)

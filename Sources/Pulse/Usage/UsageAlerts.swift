@@ -723,7 +723,7 @@ struct AlertMemory: Codable, Sendable, Equatable {
              .kimiSignInRequired, .notSignedIn,
              .ollamaSessionMissing, .qoderSessionMissing, .xiaomiSessionMissing, .stepFunSessionMissing,
              .apiKeyMissing, .volcengineCLIMissing, .antigravityCLIMissing, .antigravityCLIOutdated,
-             .volcengineSignInRequired,
+             .antigravityCLISettingsBlocked, .volcengineSignInRequired,
              // A program taken out of its folder is a setup change somebody
              // made, not an outage.
              .extensionMissing,

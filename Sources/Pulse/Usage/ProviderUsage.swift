@@ -743,6 +743,8 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
         /// `agy` is older than 1.1.11, where `/usage` would be sent to the
         /// model as a prompt, so it is not asked (`cliMinimumVersion`).
         case antigravityCLIOutdated
+        /// Print mode may treat /usage as a model prompt with these settings.
+        case antigravityCLISettingsBlocked
         /// `agy` has no usable login. The page it would open shows a code
         /// that has to be pasted back; Settings does that once, and a probe
         /// must not open the page on its own.
@@ -900,6 +902,7 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             case .volcengineCLIMissing: .localized("Install arkcli and run `arkcli auth login`, or add access keys in Settings.")
             case .antigravityCLIMissing: .localized("Install the official agy CLI to read your quota.")
             case .antigravityCLIOutdated: .localized("This version of the agy CLI can't report usage. Update it to 1.1.11 or later.")
+            case .antigravityCLISettingsBlocked: .localized("CLI refresh is paused because slash commands are disabled or settings could not be read. Use /usage in the Antigravity CLI.")
             case .antigravitySignInRequired: .localized("Run agy in your terminal and sign in there, then retry.")
             case .antigravityUnsupportedRegion: .localized("Antigravity isn't available for this Google account's region.")
             case .volcengineSignInRequired: .localized("arkcli isn't signed in. Run `arkcli auth login`.")

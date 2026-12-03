@@ -76,12 +76,13 @@ struct AgentArchive: Codable, Equatable {
     /// its records are counted only where they do not mirror Devin CLI's
     /// databases, so rows the CLI deletes would come back under Desktop while
     /// the CLI's marks still held them — counted twice.
-    static func keeps(_ agent: SpendAgent) -> Bool { agent != .devinDesktop }
+    static func keeps(_ agent: SpendAgent) -> Bool { agent.supportsTokenSpend && agent != .devinDesktop }
 
     /// The archive, an empty one when there is none yet, or **nil when a file
     /// is there and cannot be read** — damaged, or written by a later build —
     /// which must then be neither used nor overwritten.
     static func load(for agent: SpendAgent, directory: URL) -> AgentArchive? {
+        guard agent.supportsTokenSpend else { return nil }
         let url = file(for: agent, directory: directory)
         guard FileManager.default.fileExists(atPath: url.path) else { return AgentArchive() }
         guard
@@ -93,7 +94,7 @@ struct AgentArchive: Codable, Equatable {
     }
 
     func save(for agent: SpendAgent, directory: URL) {
-        guard !Task.isCancelled, let data = try? JSONEncoder().encode(self) else { return }
+        guard agent.supportsTokenSpend, !Task.isCancelled, let data = try? JSONEncoder().encode(self) else { return }
         if directory == PulseStorage.directory { PulseStorage.prepare() }
         try? data.write(to: Self.file(for: agent, directory: directory), options: .atomic)
     }

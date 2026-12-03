@@ -122,6 +122,7 @@ actor AgentLedgers {
     /// mark it borrows. The same readers and the same cache as `scan`, so the
     /// card and the Token spend pane cannot count one store two ways.
     func ledger(for agent: SpendAgent) async -> UsageLedger {
+        guard agent.supportsTokenSpend else { return .empty }
         let prices = await prices()
         guard !Task.isCancelled else { return .empty }
         if let provider = agent.provider {
@@ -145,6 +146,7 @@ actor AgentLedgers {
     /// never applies: it belongs to the agent's whole ledger, not to a slice
     /// of it.
     func ledger(for agent: SpendAgent, provider: String) async -> UsageLedger {
+        guard agent.supportsTokenSpend else { return .empty }
         let prices = await prices()
         guard !Task.isCancelled else { return .empty }
         // A view exists only over a catalog-read store: the transcript pair
@@ -157,6 +159,7 @@ actor AgentLedgers {
     }
 
     private func readCached(_ agent: SpendAgent, prices: [String: ModelPrice], refresh: Bool, provider: String? = nil) throws -> ReadResult {
+        guard agent.supportsTokenSpend else { return ReadResult(ledger: .empty, notes: []) }
         let before = Self.stamp(agent, home: home, environment: environment, prices: prices)
         try Task.checkCancellation()
         let file = cacheDirectory.map { AgentCache.file(for: agent, directory: $0, view: provider.map { "provider-\($0)" }) }
@@ -256,7 +259,7 @@ actor AgentLedgers {
         environment: [String: String],
         provider: String? = nil
     ) -> ReadResult {
-        guard !Task.isCancelled else { return ReadResult(ledger: .empty, notes: []) }
+        guard agent.supportsTokenSpend, !Task.isCancelled else { return ReadResult(ledger: .empty, notes: []) }
         let stores = agent.stores(home: home, environment: environment)
 
         switch agent {

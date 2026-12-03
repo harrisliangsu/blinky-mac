@@ -349,6 +349,7 @@
 "Asks the agy CLI, using the login it already saved." = "Использует CLI agy и уже сохранённые в нём данные входа.";
 "The agy CLI isn't installed. Install it, or choose another source in Settings." = "CLI agy не установлен. Установите его или выберите другой источник в настройках.";
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "Эта версия CLI agy не сообщает об использовании. Обновите её до 1.1.11 или новее.";
+"CLI refresh is paused because slash commands are disabled or settings could not be read. Use /usage in the Antigravity CLI." = "Обновление приостановлено: команды со слешем отключены или настройки CLI недоступны. Выполните /usage в Antigravity CLI.";
 
 /* Cursor */
 "Sign in to Cursor to see usage." = "Войдите в Cursor, чтобы видеть расход.";

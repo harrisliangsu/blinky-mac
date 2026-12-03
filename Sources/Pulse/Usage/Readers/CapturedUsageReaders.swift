@@ -3,16 +3,13 @@ import Foundation
 
 /// The Group E agents, read **only** from a local export, cache or capture.
 ///
-/// None of these six products writes an unauthenticated native usage log that
+/// None of these five products writes an unauthenticated native usage log that
 /// Pulse can read on its own. Each one depends on a prior step performed by a
 /// different tool, and that prerequisite is a hard condition — with no export
 /// there is simply nothing to read:
 ///
 /// - `cursor` reads the Cursor usage cache (dashboard export) and its legacy
 ///   CSVs.
-/// - `antigravity` reads the Antigravity IDE language-server cache as JSONL.
-///   This is **not** `antigravity-cli`, a different product with its own
-///   on-disk conversations.
 /// - `trae` reads a dump of the Trae usage API (a JSON array).
 /// - `warp` reads a synced account snapshot that carries requests and money but
 ///   **no tokens at all**.
@@ -33,7 +30,6 @@ enum CapturedUsageReaders {
     /// this set and expects an input root and a record reader for each.
     static let supportedClients: Set<String> = [
         "cursor",
-        "antigravity",
         "trae",
         "warp",
         "hindsight",
@@ -52,7 +48,6 @@ enum CapturedUsageReaders {
 
         return switch client {
         case "cursor": [cache.appending(path: "cursor-cache"), imported]
-        case "antigravity": [cache.appending(path: "antigravity-cache/sessions"), imported]
         case "trae": [cache.appending(path: "trae-cache/sessions"), imported]
         case "warp": [cache.appending(path: "warp-cache"), imported]
         case "hindsight": [hindsightRoot(home: home, environment: environment), imported]
@@ -67,7 +62,6 @@ enum CapturedUsageReaders {
     static func records(client: String, roots: [URL]) -> [AgentUsageRecord] {
         switch client {
         case "cursor": CapturedCursorReader.records(roots: roots)
-        case "antigravity": CapturedAntigravityReader.records(roots: roots)
         case "trae": CapturedTraeReader.records(roots: roots)
         case "warp": CapturedWarpReader.records(roots: roots)
         case "hindsight": CapturedHindsightReader.records(roots: roots)

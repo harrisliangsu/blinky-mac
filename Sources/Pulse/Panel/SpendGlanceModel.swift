@@ -67,7 +67,7 @@ final class SpendGlanceModel {
     /// Present sources that produced no token records, over the whole scan.
     var noRecords: [SpendAgent] {
         let ledgers = read.snapshot?.ledgers ?? [:]
-        return SpendAgent.allCases.filter { ledgers[$0]?.allTime.tokens == 0 }
+        return SpendAgent.tokenSpendAgents.filter { ledgers[$0]?.allTime.tokens == 0 }
     }
 
     var loadKey: SpendGlanceRead.Request {

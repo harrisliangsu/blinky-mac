@@ -475,7 +475,7 @@ struct SpendSummary: Equatable, Sendable {
             // A ledger that cannot be priced has no place in a combined cost.
             // Local records and imported ones can be; a provider's own
             // statistics carry one total per model and no money.
-            guard ledger.origin.supportsTokenSpend else { continue }
+            guard agent.supportsTokenSpend, ledger.origin.supportsTokenSpend else { continue }
 
             for day in ledger.days where day.tokens > 0 { worked.insert(calendar.startOfDay(for: day.date)) }
 

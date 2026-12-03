@@ -269,8 +269,9 @@ enum RecapPeriods {
     /// (`UsageLedger.Origin.supportsTokenSpend`) are not records of this Mac's
     /// work and do not decide where the recap begins.
     static func earliest(in ledgers: [SpendAgent: UsageLedger], calendar: Calendar = Recap.calendar) -> Date? {
-        let found = ledgers.values
-            .filter { $0.origin.supportsTokenSpend }
+        let found = ledgers
+            .filter { $0.key.supportsTokenSpend && $0.value.origin.supportsTokenSpend }
+            .values
             .compactMap { $0.earliest ?? $0.days.first?.date }
             .min()
         guard let found else { return nil }

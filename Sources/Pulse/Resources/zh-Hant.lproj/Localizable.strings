@@ -357,6 +357,7 @@
 "Asks the agy CLI, using the login it already saved." = "透過 agy CLI 讀取，沿用它已儲存的登入。";
 "The agy CLI isn't installed. Install it, or choose another source in Settings." = "未安裝 agy CLI。請安裝它，或在設定中選擇其他用量來源。";
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "目前版本的 agy CLI 無法回報用量，請更新到 1.1.11 或更新的版本。";
+"CLI refresh is paused because slash commands are disabled or settings could not be read. Use /usage in the Antigravity CLI." = "斜線指令已關閉或無法讀取 CLI 設定，已暫停重新整理。請在 Antigravity CLI 中輸入 /usage 查看配額。";
 
 /* Cursor */
 "Sign in to Cursor to see usage." = "在 Cursor 中登入後才讀得到用量。";

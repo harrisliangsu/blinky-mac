@@ -226,7 +226,7 @@ struct ModelSpendSummary: Equatable, Sendable {
             guard !Task.isCancelled else { return ModelSpendSummary(name: name) }
             // A ledger that cannot be priced has no place here: a provider's
             // own statistics report one total per model and no categories.
-            guard ledger.origin.supportsTokenSpend else { continue }
+            guard agent.supportsTokenSpend, ledger.origin.supportsTokenSpend else { continue }
 
             // **Reconciled inside one ledger, one day and one raw id at a
             // time.** A global day-total-versus-slot-total check cancels

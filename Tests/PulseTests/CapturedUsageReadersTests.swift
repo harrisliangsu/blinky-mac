@@ -49,11 +49,11 @@ struct CapturedUsageReadersTests {
         )
     }
 
-    @Test("The family exposes exactly the six local-export clients and their roots")
+    @Test("The family exposes exactly the five local-export clients and their roots")
     func catalog() throws {
         #expect(
             CapturedUsageReaders.supportedClients
-                == Set(["cursor", "antigravity", "trae", "warp", "hindsight", "mcode"])
+                == Set(["cursor", "trae", "warp", "hindsight", "mcode"])
         )
 
         let home = URL(fileURLWithPath: "/home/tester")
@@ -66,10 +66,6 @@ struct CapturedUsageReadersTests {
         #expect(paths("cursor") == [
             "/opt/tokscale/cursor-cache",
             "/home/tester/Library/Application Support/Pulse/UsageImports/cursor",
-        ])
-        #expect(paths("antigravity") == [
-            "/opt/tokscale/antigravity-cache/sessions",
-            "/home/tester/Library/Application Support/Pulse/UsageImports/antigravity",
         ])
         #expect(paths("trae") == [
             "/opt/tokscale/trae-cache/sessions",
@@ -314,48 +310,6 @@ struct CapturedUsageReadersTests {
         #expect(records.contains { $0.sessionID == "cursor:b:x" })
     }
 
-    @Test("Antigravity falls back to session_meta and marks reasoning partial rather than adding it to output")
-    func antigravity() throws {
-        let root = try Self.temporary("antigravity")
-        defer { try? FileManager.default.removeItem(at: root) }
-
-        let lines = [
-            #"{"type":"session_meta","sessionId":"s1","modelId":"gpt-5.4"}"#,
-            #"{"type":"usage","sessionId":"s1","timestamp":1717200000000,"input":100,"output":10,"cacheRead":5,"cacheWrite":2,"reasoning":3,"responseId":"r1"}"#,
-            // No model of its own: the session meta supplies one.
-            #"{"type":"usage","sessionId":"s1","timestamp":1717200060000,"input":2,"output":2,"cacheRead":-9,"responseId":"r2"}"#,
-            // No response id: it is its own record, not folded with anything.
-            #"{"type":"usage","sessionId":"s1","timestamp":1717200120000,"input":3,"output":3}"#,
-            // A placeholder names no resolvable model.
-            #"{"type":"usage","sessionId":"s1","timestamp":1717200180000,"modelId":"MODEL_PLACEHOLDER_9","input":9,"output":9}"#,
-            // All-zero rows assert nothing.
-            #"{"type":"usage","sessionId":"s1","timestamp":1717200240000,"input":0,"output":0}"#,
-            // A missing timestamp cannot be placed.
-            #"{"type":"usage","sessionId":"s1","modelId":"gpt-5.4","input":4,"output":4}"#,
-        ].joined(separator: "\n")
-        try Self.write(lines, to: root.appending(path: "sessions/a.jsonl"))
-
-        let records = CapturedUsageReaders.records(client: "antigravity", roots: [root])
-        #expect(records.count == 3)
-
-        let withReasoning = try #require(records.first)
-        // Output stays exactly as reported; reasoning is neither added nor
-        // placed in another bucket, and the record says it may be incomplete.
-        #expect(withReasoning.tally == TokenTally(input: 100, cacheWrite: 2, cacheRead: 5, output: 10))
-        #expect(withReasoning.unclassifiedTokens == 0)
-        #expect(withReasoning.isPartial)
-        #expect(withReasoning.deduplicationID == "antigravity:r1")
-        #expect(withReasoning.sessionID == "s1")
-
-        let clamped = try #require(records.first { $0.deduplicationID == "antigravity:r2" })
-        #expect(clamped.tally == TokenTally(input: 2, output: 2))
-        #expect(clamped.unclassifiedTokens == 0)
-        #expect(!clamped.isPartial)
-
-        let anonymous = try #require(records.first { $0.tally == TokenTally(input: 3, output: 3) })
-        #expect(anonymous.deduplicationID == nil)
-    }
-
     @Test("Trae reads the four counters and keeps two equal rows in one session and second")
     func trae() throws {
         let root = try Self.temporary("trae")
@@ -538,10 +492,8 @@ struct CapturedUsageReadersTests {
     @Test("Imported records price through SpendSummary and ModelSpendSummary, nil where unpriced")
     func productionChain() throws {
         let cursorRoot = try Self.temporary("chain-cursor")
-        let antigravityRoot = try Self.temporary("chain-antigravity")
         defer {
             try? FileManager.default.removeItem(at: cursorRoot)
-            try? FileManager.default.removeItem(at: antigravityRoot)
         }
 
         let cursorJSON = #"""
@@ -554,26 +506,13 @@ struct CapturedUsageReadersTests {
         """#
         try Self.write(cursorJSON, to: cursorRoot.appending(path: "usage.json"))
 
-        let antigravityLines = [
-            #"{"type":"session_meta","sessionId":"a1","modelId":"claude-sonnet-4-5"}"#,
-            #"{"type":"usage","sessionId":"a1","timestamp":1717200000000,"input":200,"output":50,"responseId":"r1"}"#,
-        ].joined(separator: "\n")
-        try Self.write(antigravityLines, to: antigravityRoot.appending(path: "sessions/a.jsonl"))
-
         let cursor = Self.importedLedger(
             CapturedUsageReaders.records(client: "cursor", roots: [cursorRoot]), namespace: "cursor"
         )
-        let antigravity = Self.importedLedger(
-            CapturedUsageReaders.records(client: "antigravity", roots: [antigravityRoot]),
-            namespace: "antigravity"
-        )
-
-        // The two keys only group the ledgers; the origin is what admits them.
-        let ledgers: [SpendAgent: UsageLedger] = [.openCode: cursor, .grok: antigravity]
-
+        let ledgers: [SpendAgent: UsageLedger] = [.openCode: cursor]
         let summary = SpendSummary.of(ledgers, overLast: nil, now: Date(), calendar: Self.calendar)
-        // cursor: 1000+100+200+300 + 500 = 2100; antigravity: 250.
-        #expect(summary.tokens == 2_350)
+        // cursor: 1000+100+200+300 + 500 = 2100.
+        #expect(summary.tokens == 2_100)
         #expect(summary.cost > 0)
         // The mystery model is counted but never priced.
         #expect(summary.unpricedTokens == 500)
@@ -594,11 +533,7 @@ struct CapturedUsageReadersTests {
         #expect(mystery.cost == nil)
         #expect(mystery.unpricedTokens == 500)
 
-        let claude = ModelSpendSummary.of(
-            ledgers, named: "Claude Sonnet 4.5", overLast: nil, now: Date(), calendar: Self.calendar
-        )
-        #expect(claude.tokens == 250)
-        #expect(abs((claude.cost ?? -1) - (200 * 5 + 50 * 6) / 1_000_000) < 1e-12)
+
     }
 
     @Test("An aggregate CSV export is placed on its reported day and withholds an hour profile")

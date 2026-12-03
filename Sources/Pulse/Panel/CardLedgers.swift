@@ -52,7 +52,7 @@ extension Provider {
         // DeepSeek's console usage once its sign-in is kept. No local
         // records stand in before that: nothing on this Mac logs it.
         if self == .deepSeek, deepSeekSession { return .accountLogs }
-        let agents = SpendAgent.allCases.filter { $0.iconProvider == self && $0.provider == nil }
+        let agents = SpendAgent.tokenSpendAgents.filter { $0.iconProvider == self && $0.provider == nil }
         var slices: [CardHistorySource.AgentSlice] = []
         // Devin through Oh My Pi: the transcript names `devin` as its
         // provider (`omp --model devin/…`), so those records answer the card

@@ -4,7 +4,7 @@ import Testing
 @testable import Pulse
 
 /// The database and event-log readers: Hermes, Goose, Zed, Kiro, Crush,
-/// Unsloth, Antigravity CLI, MiMo Code and Devin Desktop.
+/// Unsloth, MiMo Code and Devin Desktop.
 ///
 /// Every store is built by hand in the shape the format facts describe, inside
 /// a private temporary root this test owns. Nobody's real database is opened,
@@ -56,12 +56,12 @@ struct DatabaseLogReadersTests {
         return calendar
     }
 
-    @Test("The catalogue is exactly the ten clients this family answers for")
+    @Test("The catalogue is exactly the eight clients this family answers for")
     func catalogue() {
         #expect(
             DatabaseLogReaders.supportedClients == Set([
                 "hermes", "goose", "zed", "kiro", "crush", "unsloth",
-                "antigravity-cli", "antigravity-ide", "micode", "devin-desktop",
+                "micode", "devin-desktop",
             ])
         )
         // An unknown client has no inputs and no records, not an empty account.
@@ -539,194 +539,6 @@ struct DatabaseLogReadersTests {
         #expect(api.deduplicationID == "unsloth:api:e1")
     }
 
-    @Test("The protobuf wire decoder refuses malformed input and keeps unknown fields")
-    func wireDecoderBoundaries() {
-        let valid = Self.fieldVarint(1, 5)
-            + Self.fieldString(2, "hi")
-            + Self.fieldFixed64(3, 0x0102_0304_0506_0708)
-        let message = AntigravityWire.decode(valid)
-        #expect(message?[1]?.varint == 5)
-        #expect(message?.string(2) == "hi")
-        #expect(message?[3]?.fixed64 == 0x0102_0304_0506_0708)
-
-        // A varint that ends mid-continuation.
-        #expect(AntigravityWire.decode([0x08, 0x80]) == nil)
-        // An overlong varint (more than ten bytes).
-        #expect(AntigravityWire.decode([0x08] + Array(repeating: UInt8(0x80), count: 11) + [0x01]) == nil)
-        // A length that runs past the buffer.
-        #expect(AntigravityWire.decode(Self.tagBytes(1, 2) + [0x0A, 0x01]) == nil)
-        // The deprecated group wire types are unsupported.
-        #expect(AntigravityWire.decode(Self.tagBytes(1, 3)) == nil)
-        // Field zero is not a field.
-        #expect(AntigravityWire.decode([0x00]) == nil)
-        // Unknown field numbers are kept rather than dropped.
-        #expect(AntigravityWire.decode(Self.fieldVarint(500, 9))?[500]?.varint == 9)
-    }
-
-    @Test("Antigravity CLI reads reported counters, dedups by response id and anchors its time")
-    func antigravityGeneration() throws {
-        let home = try Self.temporary("antigravity")
-        defer { try? FileManager.default.removeItem(at: home) }
-        let database = home.appending(path: ".gemini/antigravity-cli/conversations/conv-a.db")
-
-        let trajectory = Self.fieldLength(2, Self.timestampBytes(seconds: 1_789_372_800))
-            + Self.fieldLength(1, Self.fieldLength(1, Array("file:///Users/me/Code/Pulse".utf8)))
-
-        // `#1` is present but is not an established count: it must not appear
-        // in the tally at all.
-        let usage = Self.fieldVarint(1, 1_132)
-            + Self.fieldVarint(2, 100)
-            + Self.fieldVarint(5, 30)
-            + Self.fieldVarint(9, 10)
-            + Self.fieldVarint(10, 5)
-            + Self.fieldString(11, "resp-1")
-        let wall = Self.fieldLength(4, Self.timestampBytes(seconds: 1_789_372_900))
-        let chat = Self.fieldString(19, "priced")
-            + Self.fieldLength(4, usage)
-            + Self.fieldLength(9, wall)
-        let generation = Self.fieldLength(1, chat)
-
-        try Self.sqlite(at: database, [
-            "CREATE TABLE trajectory_metadata_blob (data BLOB)",
-            "CREATE TABLE gen_metadata (idx INTEGER, data BLOB)",
-            "CREATE TABLE steps (metadata BLOB, step_type INTEGER)",
-            "INSERT INTO trajectory_metadata_blob VALUES (\(Self.hex(trajectory)))",
-            "INSERT INTO gen_metadata VALUES (0, \(Self.hex(generation)))",
-        ])
-
-        let roots = DatabaseLogReaders.inputs(
-            client: "antigravity-cli", home: home, environment: [:]
-        )
-        let records = DatabaseLogReaders.records(client: "antigravity-cli", roots: roots)
-        #expect(records.count == 1)
-        let record = try #require(records.first)
-        // input = #2 only (#1 is not a proven count), output = #9 + #10
-        // (reasoning folded once), cache = #5.
-        #expect(record.tally == TokenTally(input: 100, cacheRead: 30, output: 15))
-        #expect(record.tally.total == 145)
-        #expect(record.model == "priced")
-        #expect(record.sessionID == "conv-a")
-        #expect(record.project == "/Users/me/Code/Pulse")
-        #expect(record.timestamp == Date(timeIntervalSince1970: 1_789_372_900))
-        #expect(record.deduplicationID == "antigravity:conv-a:resp-1")
-        // An explicit per-generation timestamp is an exact event time.
-        #expect(!record.isAggregate)
-        // `#1` is excluded and no whole-usage total exists, so the read is a
-        // proven subset.
-        #expect(record.isPartial)
-    }
-
-    @Test("Antigravity's Pro routing id is resolved by its label, not by the file's other model (#90)")
-    func antigravityProRoutingLabel() throws {
-        let home = try Self.temporary("antigravity-pro")
-        defer { try? FileManager.default.removeItem(at: home) }
-        let database = home.appending(path: ".gemini/antigravity-cli/conversations/conv-p.db")
-
-        let trajectory = Self.fieldLength(2, Self.timestampBytes(seconds: 1_789_372_800))
-        func generation(model: String, label: String?, response: String) -> [UInt8] {
-            let usage = Self.fieldVarint(2, 100) + Self.fieldString(11, response)
-            var chat = Self.fieldString(19, model) + Self.fieldLength(4, usage)
-            if let label { chat += Self.fieldString(21, label) }
-            return Self.fieldLength(1, chat)
-        }
-        let flash = generation(model: "gemini-3.6-flash", label: "Gemini 3.6 Flash (High)", response: "resp-f")
-        let pro = generation(model: "gemini-pro-default", label: "Gemini 3.1 Pro (High)", response: "resp-p")
-
-        try Self.sqlite(at: database, [
-            "CREATE TABLE trajectory_metadata_blob (data BLOB)",
-            "CREATE TABLE gen_metadata (idx INTEGER, data BLOB)",
-            "CREATE TABLE steps (metadata BLOB, step_type INTEGER)",
-            "INSERT INTO trajectory_metadata_blob VALUES (\(Self.hex(trajectory)))",
-            "INSERT INTO gen_metadata VALUES (0, \(Self.hex(flash)))",
-            "INSERT INTO gen_metadata VALUES (1, \(Self.hex(pro)))",
-        ])
-
-        let roots = DatabaseLogReaders.inputs(client: "antigravity-cli", home: home, environment: [:])
-        let records = DatabaseLogReaders.records(client: "antigravity-cli", roots: roots)
-        #expect(records.first { $0.deduplicationID == "antigravity:conv-p:resp-f" }?.model == "gemini-3.6-flash")
-        let model = try #require(records.first { $0.deduplicationID == "antigravity:conv-p:resp-p" }?.model)
-        #expect(model == "gemini-3.1-pro-preview-high")
-        // The effort on the end is dropped to reach the published price.
-        #expect(ModelPrices.aliases(for: model).contains("gemini-3.1-pro-preview"))
-    }
-
-    @Test("Antigravity ignores field numbers with no established meaning")
-    func antigravityUnknownFields() throws {
-        let home = try Self.temporary("antigravity-unknown")
-        defer { try? FileManager.default.removeItem(at: home) }
-        let database = home.appending(path: ".gemini/antigravity-cli/conversations/conv-c.db")
-
-        // Only a created-at; the usage carries #1 and a large unknown field
-        // number, neither of which may become tokens or money.
-        let trajectory = Self.fieldLength(2, Self.timestampBytes(seconds: 1_789_372_800))
-        func usage(fresh: UInt64, response: String) -> [UInt8] {
-            Self.fieldVarint(1, 1_132)
-                + Self.fieldVarint(20, 999_999)
-                + Self.fieldVarint(2, fresh)
-                + Self.fieldString(11, response)
-        }
-        let empty = Self.fieldLength(
-            1, Self.fieldString(19, "priced") + Self.fieldLength(4, usage(fresh: 0, response: "resp-3"))
-        )
-        let real = Self.fieldLength(
-            1, Self.fieldString(19, "priced") + Self.fieldLength(4, usage(fresh: 100, response: "resp-4"))
-        )
-
-        try Self.sqlite(at: database, [
-            "CREATE TABLE trajectory_metadata_blob (data BLOB)",
-            "CREATE TABLE gen_metadata (idx INTEGER, data BLOB)",
-            "CREATE TABLE steps (metadata BLOB, step_type INTEGER)",
-            "INSERT INTO trajectory_metadata_blob VALUES (\(Self.hex(trajectory)))",
-            "INSERT INTO gen_metadata VALUES (0, \(Self.hex(empty)))",
-            "INSERT INTO gen_metadata VALUES (1, \(Self.hex(real)))",
-        ])
-
-        let records = DatabaseLogReaders.records(
-            client: "antigravity-cli",
-            roots: DatabaseLogReaders.inputs(client: "antigravity-cli", home: home, environment: [:])
-        )
-        // The first generation's real counters are all zero, so #1 and the
-        // unknown field emit nothing; the second counts only its real #2, not
-        // 1,132 or 999,999 more.
-        #expect(records.count == 1)
-        let record = try #require(records.first)
-        #expect(record.tally == TokenTally(input: 100))
-        #expect(record.tally.total == 100)
-    }
-
-    @Test("Antigravity with no exact event time falls back to the session anchor, marked aggregate")
-    func antigravityTimestampFallback() throws {
-        let home = try Self.temporary("antigravity-time")
-        defer { try? FileManager.default.removeItem(at: home) }
-        let database = home.appending(path: ".gemini/antigravity-cli/conversations/conv-b.db")
-
-        let trajectory = Self.fieldLength(2, Self.timestampBytes(seconds: 1_789_372_800))
-        // No #9.#4 event timestamp and no steps row. The unknown #9.#10 bytes
-        // are never decoded into a turn time, so the session's created-at is
-        // the only time there is — and it is an anchor, so the record is an
-        // aggregate rather than an exact event time.
-        let usage = Self.fieldVarint(2, 100) + Self.fieldString(11, "resp-2")
-        let chat = Self.fieldString(19, "priced") + Self.fieldLength(4, usage)
-        let generation = Self.fieldLength(1, chat)
-
-        try Self.sqlite(at: database, [
-            "CREATE TABLE trajectory_metadata_blob (data BLOB)",
-            "CREATE TABLE gen_metadata (idx INTEGER, data BLOB)",
-            "CREATE TABLE steps (metadata BLOB, step_type INTEGER)",
-            "INSERT INTO trajectory_metadata_blob VALUES (\(Self.hex(trajectory)))",
-            "INSERT INTO gen_metadata VALUES (0, \(Self.hex(generation)))",
-        ])
-
-        let records = DatabaseLogReaders.records(
-            client: "antigravity-cli",
-            roots: DatabaseLogReaders.inputs(client: "antigravity-cli", home: home, environment: [:])
-        )
-        let record = try #require(records.first)
-        #expect(record.timestamp == Date(timeIntervalSince1970: 1_789_372_800))
-        #expect(record.tally == TokenTally(input: 100))
-        #expect(record.isAggregate)
-    }
-
     @Test("MiMo Code folds one embedded message across channel databases")
     func micodeUnionAndDedup() throws {
         let home = try Self.temporary("micode")
@@ -894,42 +706,6 @@ struct DatabaseLogReadersTests {
         #expect(abs((model.cost ?? -1) - 0.2) < 1e-9)
     }
 
-    private static func varintBytes(_ value: UInt64) -> [UInt8] {
-        var value = value
-        var out: [UInt8] = []
-        repeat {
-            var byte = UInt8(value & 0x7F)
-            value >>= 7
-            if value != 0 { byte |= 0x80 }
-            out.append(byte)
-        } while value != 0
-        return out
-    }
-
-    private static func tagBytes(_ field: Int, _ wire: Int) -> [UInt8] {
-        varintBytes(UInt64((field << 3) | wire))
-    }
-
-    private static func fieldVarint(_ field: Int, _ value: UInt64) -> [UInt8] {
-        tagBytes(field, 0) + varintBytes(value)
-    }
-
-    private static func fieldLength(_ field: Int, _ bytes: [UInt8]) -> [UInt8] {
-        tagBytes(field, 2) + varintBytes(UInt64(bytes.count)) + bytes
-    }
-
-    private static func fieldString(_ field: Int, _ text: String) -> [UInt8] {
-        fieldLength(field, Array(text.utf8))
-    }
-
-    private static func fieldFixed64(_ field: Int, _ value: UInt64) -> [UInt8] {
-        tagBytes(field, 1) + (0..<8).map { UInt8((value >> (8 * UInt64($0))) & 0xFF) }
-    }
-
-    private static func timestampBytes(seconds: UInt64, nanos: UInt64 = 0) -> [UInt8] {
-        fieldVarint(1, seconds) + fieldVarint(2, nanos)
-    }
-
     private static func hex(_ bytes: [UInt8]) -> String {
         "X'" + bytes.map { String(format: "%02x", $0) }.joined() + "'"
     }
@@ -954,58 +730,5 @@ struct DatabaseLogReadersTests {
         frame.append(UInt8((header >> 16) & 0xFF))
         frame.append(payload)
         return frame
-    }
-}
-
-/// The folders Antigravity's conversations are looked for in, and that the CLI
-/// and the IDE are never pooled.
-///
-/// Pinned for two failures, both silent. The spec named `antigravity-cli`
-/// alone, so a Mac with the IDE installed showed no Antigravity spend at all
-/// while holding a store the reader could read perfectly. And the first fix
-/// handed all the folders to one client, which would have added two products'
-/// usage into one figure.
-@Suite("Antigravity conversation roots")
-struct AntigravityRootsTests {
-    private static func roots(_ client: String, _ environment: [String: String] = [:]) -> [String] {
-        AntigravityCLIReader
-            .inputs(client: client, home: URL(fileURLWithPath: "/home"), environment: environment)
-            .map(\.path)
-    }
-
-    @Test("The CLI reads its own folder and only its own")
-    func cli() {
-        // Its conversations, and where their titles are (fingerprinted, not
-        // read as conversations).
-        #expect(Self.roots("antigravity-cli") == [
-            "/home/.gemini/antigravity-cli/conversations",
-            "/home/.gemini/antigravity-cli/conversation_summaries.db",
-            "/home/.gemini/antigravity-cli/conversation_summaries.db-wal",
-            "/home/.gemini/antigravity-cli/annotations",
-        ])
-    }
-
-    @Test("The IDE reads both of its layouts, and not the CLI's")
-    func ide() {
-        let roots = Self.roots("antigravity-ide")
-        #expect(roots.contains("/home/.gemini/antigravity/conversations"))
-        #expect(roots.contains("/home/.gemini/antigravity-ide/conversations"))
-        #expect(!roots.contains("/home/.gemini/antigravity-cli/conversations"))
-    }
-
-    @Test("The two clients share no root")
-    func disjoint() {
-        let cli = Set(Self.roots("antigravity-cli"))
-        let ide = Set(Self.roots("antigravity-ide"))
-        #expect(cli.intersection(ide).isEmpty)
-    }
-
-    @Test("GEMINI_CLI_HOME moves both clients' roots")
-    func overriddenHome() {
-        for client in ["antigravity-cli", "antigravity-ide"] {
-            let roots = Self.roots(client, ["GEMINI_CLI_HOME": "/elsewhere"])
-            #expect(!roots.isEmpty)
-            #expect(roots.allSatisfy { $0.hasPrefix("/elsewhere/") }, "\(client)")
-        }
     }
 }

@@ -346,6 +346,7 @@ enum AgentCache {
         at url: URL? = nil
     ) -> (stamp: Stamp, ledger: UsageLedger)? {
         guard
+            agent.supportsTokenSpend,
             !Task.isCancelled,
             let data = try? Data(contentsOf: url ?? file(for: agent)),
             let saved = try? JSONDecoder().decode(Saved.self, from: data),
@@ -391,7 +392,7 @@ enum AgentCache {
         for agent: SpendAgent,
         at url: URL? = nil
     ) {
-        guard !Task.isCancelled else { return }
+        guard agent.supportsTokenSpend, !Task.isCancelled else { return }
         let stored = StoredLedger(
             origin: ledger.origin,
             hasAggregateTiming: ledger.hasAggregateTiming,

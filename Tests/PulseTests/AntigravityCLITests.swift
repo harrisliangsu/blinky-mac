@@ -278,7 +278,7 @@ struct AntigravityCLITests {
         #expect(failed.attempts.map(\.route) == [.antigravityCLI])
     }
 
-    // MARK: - Never a browser, never offline (#134)
+    // MARK: - Official CLI environment and offline gate
 
     @Test("Without a network the CLI is not started")
     func offlineIsNotAsked() async {
@@ -288,32 +288,55 @@ struct AntigravityCLITests {
         #expect(await AntigravityUsageService.askCLI(missing, offline: false) == .notAsked(.antigravityCLIMissing))
     }
 
-    @Test("The folder whose open opens nothing comes first on agy's PATH")
-    func openerLeadsPath() {
-        let environment = AntigravityUsageService.cliEnvironment(
-            binary: URL(fileURLWithPath: "/Users/me/.local/bin/agy"),
-            inherited: ["PATH": "/usr/bin:/bin", "HOME": "/Users/me"],
-            openerFolder: URL(fileURLWithPath: "/tmp/Pulse-agy-opener"))
-        #expect(environment["PATH"] == "/tmp/Pulse-agy-opener:/Users/me/.local/bin:/usr/bin:/bin")
-        #expect(environment["HOME"] == "/Users/me")
+    @Test("The documented settings gate never sends /usage as a prompt", arguments: [
+        nil, "{}", #"{"disableSlashCommands":false}"#, #"{"disableSlashCommands":true}"#,
+        #"{"disableSlashCommands":"false"}"#, #"{"disableSlashCommands":null}"#, "{"
+    ] as [String?])
+    func slashCommandSettings(config: String?) async throws {
+        let fs = FileManager.default
+        let home = fs.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = home.appendingPathComponent(".gemini/antigravity-cli", isDirectory: true)
+        let settings = directory.appendingPathComponent("settings.json")
+        try fs.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? fs.removeItem(at: home) }
+        if let config { try Data(config.utf8).write(to: settings) }
 
-        let without = AntigravityUsageService.cliEnvironment(
-            binary: URL(fileURLWithPath: "/Users/me/.local/bin/agy"),
-            inherited: ["PATH": "/usr/bin:/bin"], openerFolder: nil)
-        #expect(without["PATH"] == "/Users/me/.local/bin:/usr/bin:/bin")
+        // Isolated fake CLI. Its marker proves whether print mode was invoked;
+        // it never uses the installed CLI, stored login or network.
+        let fake = home.appendingPathComponent("agy")
+        let script = #"""
+        #!/bin/sh
+        if [ "$1" = "--version" ]; then
+            printf '1.5.10\n'
+            exit 0
+        fi
+        if [ "$#" -ne 4 ] || [ "$1" != "-p" ] || [ "$2" != "/usage" ] ||
+           [ "$3" != "--output-format" ] || [ "$4" != "json" ]; then
+            exit 2
+        fi
+        : > "$HOME/usage-invoked"
+        printf '%s\n' '{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[]}}}'
+        """#
+        try Data(script.utf8).write(to: fake)
+        try fs.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path)
+        let allowed = config == nil || config == "{}" || config == #"{"disableSlashCommands":false}"#
+        let answer = await AntigravityUsageService.askCLINow(fake, inherited: ["HOME": home.path])
+        #expect(answer == (allowed ? .noLimits : .notAsked(.antigravityCLISettingsBlocked)))
+        #expect(fs.fileExists(atPath: home.appendingPathComponent("usage-invoked").path) == allowed)
+        if let config {
+            let unchanged = try Data(contentsOf: settings)
+            #expect(unchanged == Data(config.utf8))
+        } else {
+            #expect(!fs.fileExists(atPath: settings.path))
+        }
     }
 
-    @Test("The written open runs, succeeds and prints nothing")
-    func openerOpensNothing() async throws {
-        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: base) }
-        let folder = try #require(AntigravityUsageService.browserlessOpener(in: base))
-        // Written again over itself without complaint.
-        #expect(AntigravityUsageService.browserlessOpener(in: base) == folder)
-
-        let result = await BoundedProcess.run(
-            folder.appendingPathComponent("open"), ["https://accounts.google.com/"],
-            environment: [:], deadline: 5, outputCeiling: 1024)
-        #expect(result == .success(Data()))
+    @Test("The CLI keeps its normal executable and home paths")
+    func normalCLIEnvironment() {
+        let environment = AntigravityUsageService.cliEnvironment(
+            binary: URL(fileURLWithPath: "/Users/me/.local/bin/agy"),
+            inherited: ["PATH": "/usr/bin:/bin", "HOME": "/Users/me"])
+        #expect(environment["PATH"] == "/Users/me/.local/bin:/usr/bin:/bin")
+        #expect(environment["HOME"] == "/Users/me")
     }
 }
