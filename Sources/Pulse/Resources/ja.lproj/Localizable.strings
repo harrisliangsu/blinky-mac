@@ -357,6 +357,7 @@
 "Asks the agy CLI, using the login it already saved." = "agy CLI を呼び出し、既に保存されているログインを使います。";
 "The agy CLI isn't installed. Install it, or choose another source in Settings." = "agy CLI がインストールされていません。インストールするか、設定で別の読み取り元を選んでください。";
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "このバージョンの agy CLI は使用量を報告できません。1.1.11 以降に更新してください。";
+"CLI refresh is paused because slash commands are disabled or settings could not be read. Use /usage in the Antigravity CLI." = "スラッシュコマンドが無効か、CLI の設定を読み取れないため、更新を停止しました。Antigravity CLI で /usage を実行してください。";
 
 /* Cursor */
 "Sign in to Cursor to see usage." = "使用量を読むには Cursor にサインインしてください。";

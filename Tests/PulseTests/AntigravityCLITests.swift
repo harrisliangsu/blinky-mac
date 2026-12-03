@@ -288,6 +288,49 @@ struct AntigravityCLITests {
         #expect(await AntigravityUsageService.askCLI(missing, offline: false) == .notAsked(.antigravityCLIMissing))
     }
 
+    @Test("The documented settings gate never sends /usage as a prompt", arguments: [
+        nil, "{}", #"{"disableSlashCommands":false}"#, #"{"disableSlashCommands":true}"#,
+        #"{"disableSlashCommands":"false"}"#, #"{"disableSlashCommands":null}"#, "{"
+    ] as [String?])
+    func slashCommandSettings(config: String?) async throws {
+        let fs = FileManager.default
+        let home = fs.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = home.appendingPathComponent(".gemini/antigravity-cli", isDirectory: true)
+        let settings = directory.appendingPathComponent("settings.json")
+        try fs.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? fs.removeItem(at: home) }
+        if let config { try Data(config.utf8).write(to: settings) }
+
+        // Isolated fake CLI. Its marker proves whether print mode was invoked;
+        // it never uses the installed CLI, stored login or network.
+        let fake = home.appendingPathComponent("agy")
+        let script = #"""
+        #!/bin/sh
+        if [ "$1" = "--version" ]; then
+            printf '1.5.10\n'
+            exit 0
+        fi
+        if [ "$#" -ne 4 ] || [ "$1" != "-p" ] || [ "$2" != "/usage" ] ||
+           [ "$3" != "--output-format" ] || [ "$4" != "json" ]; then
+            exit 2
+        fi
+        : > "$HOME/usage-invoked"
+        printf '%s\n' '{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[]}}}'
+        """#
+        try Data(script.utf8).write(to: fake)
+        try fs.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path)
+        let allowed = config == nil || config == "{}" || config == #"{"disableSlashCommands":false}"#
+        let answer = await AntigravityUsageService.askCLINow(fake, inherited: ["HOME": home.path])
+        #expect(answer == (allowed ? .noLimits : .notAsked(.antigravityCLISettingsBlocked)))
+        #expect(fs.fileExists(atPath: home.appendingPathComponent("usage-invoked").path) == allowed)
+        if let config {
+            let unchanged = try Data(contentsOf: settings)
+            #expect(unchanged == Data(config.utf8))
+        } else {
+            #expect(!fs.fileExists(atPath: settings.path))
+        }
+    }
+
     @Test("The CLI keeps its normal executable and home paths")
     func normalCLIEnvironment() {
         let environment = AntigravityUsageService.cliEnvironment(

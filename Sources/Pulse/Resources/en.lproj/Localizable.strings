@@ -363,6 +363,7 @@
 "Asks the agy CLI, using the login it already saved." = "Asks the agy CLI, using the login it already saved.";
 "The agy CLI isn't installed. Install it, or choose another source in Settings." = "The agy CLI isn't installed. Install it, or choose another source in Settings.";
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "This version of the agy CLI can't report usage. Update it to 1.1.11 or later.";
+"CLI refresh is paused because slash commands are disabled or settings could not be read. Use /usage in the Antigravity CLI." = "CLI refresh is paused because slash commands are disabled or settings could not be read. Use /usage in the Antigravity CLI.";
 
 /* Cursor */
 "Sign in to Cursor to see usage." = "Sign in to Cursor to see usage.";

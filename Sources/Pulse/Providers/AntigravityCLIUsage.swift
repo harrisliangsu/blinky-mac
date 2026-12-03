@@ -4,8 +4,8 @@ import AppKit
 /// Antigravity's limits as its CLI, `agy`, reports them.
 ///
 /// `agy -p "/usage" --output-format json` answers the read-only `/usage`
-/// command without starting an agent turn, spending quota or leaving a
-/// conversation behind. Its `command.data` carries groups and buckets with
+/// command without starting an agent turn when slash commands are enabled.
+/// The version and settings checks below prevent known prompt fallback. Its `command.data` carries groups and buckets with
 /// stable ids, windows, remaining fractions and reset times.
 /// Measured on 2026-10-14 with `agy` 1.3.5; see
 /// [Docs/providers/antigravity.md](../../Docs/providers/antigravity.md).
@@ -36,9 +36,6 @@ extension AntigravityUsageService {
     /// the user's behalf, so a version that cannot be read counts as too old.
     static let cliMinimumVersion = [1, 1, 11]
 
-    /// `--log-file /dev/null` because each run otherwise writes a new log file
-    /// and repoints the CLI's `cli.log` link at it, away from the log of the
-    /// session the user is actually running.
     static let cliArguments = ["-p", "/usage", "--output-format", "json"]
 
     /// A run took 8.5 seconds when measured, most of it the CLI's own
@@ -98,8 +95,10 @@ extension AntigravityUsageService {
 
     /// One probe, with no opinion about whether it should have been started.
     /// `askCLI` is the gate in front of this.
-    static func askCLINow(_ binary: URL) async -> CLIAnswer {
-        let environment = cliEnvironment(binary: binary)
+    static func askCLINow(
+        _ binary: URL, inherited: [String: String] = BoundedProcess.inheritedEnvironment
+    ) async -> CLIAnswer {
+        let environment = cliEnvironment(binary: binary, inherited: inherited)
 
         switch await BoundedProcess.run(
             binary, ["--version"],
@@ -115,6 +114,11 @@ extension AntigravityUsageService {
             return .notAsked(.antigravityCLIOutdated)
         }
 
+        // Check immediately before passing /usage to print mode. A disabled
+        // or unreadable config must not turn a refresh into a model request.
+        guard cliSlashCommandsAreEnabled(home: environment["HOME"] ?? NSHomeDirectory()) else {
+            return .notAsked(.antigravityCLISettingsBlocked)
+        }
         switch await BoundedProcess.run(
             binary, cliArguments,
             environment: environment,
@@ -143,6 +147,42 @@ extension AntigravityUsageService {
         // — except when the message is the sign-in prompt itself.
         case .failure(.exited(_, let error, let output)):
             return cliFailure(text: combined(error, output))
+        }
+    }
+
+    /// Google documents this CLI settings file and the default value (false).
+    /// Read only the supported preference, without reading credentials,
+    /// logging settings, overriding the user's choice or editing the file.
+    static func cliSlashCommandsAreEnabled(home: String) -> Bool {
+        guard home.hasPrefix("/") else { return false }
+        let path = URL(fileURLWithPath: home, isDirectory: true)
+            .appendingPathComponent(".gemini/antigravity-cli/settings.json")
+        let ceiling = 1024 * 1024
+        do {
+            let attributes = try FileManager.default.attributesOfItem(atPath: path.path)
+            guard attributes[.type] as? FileAttributeType == .typeRegular else { return false }
+            let file = try FileHandle(forReadingFrom: path)
+            defer { try? file.close() }
+            guard let data = try file.read(upToCount: ceiling + 1), data.count <= ceiling else {
+                return false
+            }
+            return !(try JSONDecoder().decode(CLISlashCommandSettings.self, from: data)).disabled
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private struct CLISlashCommandSettings: Decodable {
+        let disabled: Bool
+        private enum CodingKeys: String, CodingKey { case disableSlashCommands }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            disabled = try values.contains(.disableSlashCommands)
+                ? values.decode(Bool.self, forKey: .disableSlashCommands)
+                : false
         }
     }
 
