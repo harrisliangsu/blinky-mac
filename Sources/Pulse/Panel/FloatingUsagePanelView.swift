@@ -20,7 +20,8 @@ struct FloatingUsagePanelView: View {
     @State private var minute = Date()
 
     var body: some View {
-        // Formatting reads the selected language through a plain function.
+        // Formatting reads the selected language through a plain function,
+        // which SwiftUI cannot observe.
         let _ = settings.language
         let entries = entries
         FloatingUsagePanelContent(

@@ -4,9 +4,8 @@ import Foundation
 /// Grok Build's transcripts.
 ///
 /// `~/.grok/sessions/<directory>/<session id>/updates.jsonl`, where the
-/// directory is the working directory **percent-encoded** — `%2FUsers%2Fme%2FCode`
-/// — which is the one agent here that gives its project away in the path
-/// without losing anything.
+/// directory is the working directory **percent-encoded** (`%2FUsers%2Fme%2FCode`),
+/// so the path gives the project away without losing anything.
 ///
 /// One line per event, and the one that counts is the end of a turn:
 ///
@@ -45,7 +44,6 @@ enum GrokStore {
 
         for directory in directories {
             guard !Task.isCancelled else { return .empty }
-            // The folder is the working directory, percent-encoded.
             let project = UsageProject(directory.lastPathComponent.removingPercentEncoding)
 
             let runs = (try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []

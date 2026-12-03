@@ -267,10 +267,7 @@ struct LedgerDay: Identifiable, Sendable, Equatable {
     /// The same day split by **kind** of token — fresh input, cache written,
     /// cache read, output.
     ///
-    /// Carried rather than recomputed because the scan already has it: the
-    /// cache keeps a `TokenTally` per model per quarter-hour and this used to
-    /// throw three quarters of it away on the way to a single total. It is
-    /// what separates "I sent a lot" from "I re-read a lot", which are priced
+    /// What separates "I sent a lot" from "I re-read a lot", which are priced
     /// an order of magnitude apart.
     var tally = TokenTally()
 
@@ -313,19 +310,14 @@ struct LedgerDay: Identifiable, Sendable, Equatable {
 /// A provider's history, worked out from the logs its own CLI leaves on this
 /// Mac.
 ///
-/// Worth being clear about what this is and isn't. The providers report
-/// *limits*, not spending, and neither publishes a per-day history — so the
-/// only place the day-by-day story exists is the transcripts on disk. That
-/// makes this local by nature: work done on another machine isn't here, and
-/// neither is a transcript the CLI deleted before Pulse ever read it. One
-/// Pulse did read stays after the CLI prunes it: its counted share is kept
-/// (`TranscriptArchive`, and `AgentArchive` for the other agents), so a
-/// past day does not shrink when its files go.
+/// The providers report *limits*, not spending, so the day-by-day story exists
+/// only in the transcripts on disk. This is local by nature: work done on
+/// another machine isn't here, nor is a transcript deleted before Pulse read
+/// it. One Pulse did read stays after the CLI prunes it: its counted share is
+/// kept (`TranscriptArchive`, and `AgentArchive` for the other agents).
 ///
-/// The money is likewise a translation, not a bill. Both tools are used on a
-/// subscription, so nothing here was charged per token; the figure is what the
-/// same tokens would cost at the providers' published API rates, which is the
-/// only defensible way to put a number on it.
+/// The money is a translation, not a bill: the same tokens at the providers'
+/// published API rates, since a subscription charges nothing per token.
 struct UsageLedger: Sendable, Equatable {
     /// A quarter of an hour's work. Days are what the card shows, but a
     /// five-hour limit opens and closes inside one, so the totals are kept at
@@ -352,6 +344,10 @@ struct UsageLedger: Sendable, Equatable {
         /// (`outputSpeedsByModel(since:)`, `speedSpan`); the Token window
         /// reads the selected spend span.
         var timings: [String: ReplyTiming] = [:]
+        /// The quarter-hour's money by **raw model id**, for the models that
+        /// have a price. What prices a limit scoped to some of the models
+        /// (`cost(from:to:models:)`): the slot's `cost` is all of them.
+        var modelCosts: [String: Double] = [:]
     }
 
     /// Ascending by date, gaps closed so the chart reads as a calendar.
@@ -520,6 +516,23 @@ struct UsageLedger: Sendable, Equatable {
     /// approximation; leaving it out or counting it whole is a worse one.
     func cost(from start: Date, to end: Date) -> Double {
         share(from: start, to: end) { $0.cost }
+    }
+
+    /// The money in the same span spent on the models `includes` accepts,
+    /// for a limit only those models draw on. Nil when a slot in the span
+    /// with work in it kept no per-model detail: its share of the money
+    /// cannot be told, and counting it as none would set the figure low.
+    func cost(from start: Date, to end: Date, models includes: (String) -> Bool) -> Double? {
+        let quarter: TimeInterval = 15 * 60
+        var total = 0.0
+        for slot in slots {
+            let overlap = min(slot.start.addingTimeInterval(quarter), end).timeIntervalSince(max(slot.start, start))
+            guard overlap > 0 else { continue }
+            if slot.tokens > slot.unpricedTokens, slot.models.isEmpty || slot.modelCosts.isEmpty { return nil }
+            let money = slot.modelCosts.reduce(0.0) { includes($1.key) ? $0 + $1.value : $0 }
+            total += money * min(overlap / quarter, 1)
+        }
+        return total
     }
 
     /// The tokens in the same span, the same way — priced or not, which is
@@ -830,8 +843,6 @@ actor UsageLedgerReader {
         return ledger
     }
 
-    // MARK: - Pricing
-
     /// The quarter-hour a moment falls in, as the key the buckets are held
     /// under. Shared with the readers that take their counts from a database
     /// rather than from a transcript, so every agent's day is cut the same way.
@@ -920,6 +931,7 @@ actor UsageLedgerReader {
             var tokens = 0
             var cost = 0.0
             var unpricedTokens = 0
+            var modelCosts: [String: Double] = [:]
 
             for (model, tally) in models {
                 tokens += tally.total
@@ -933,6 +945,7 @@ actor UsageLedgerReader {
                 if let price = lookup.price(for: model, vendor: vendor) {
                     let money = tally.costBreakdown(at: price)
                     cost += money.total
+                    modelCosts[model, default: 0] += money.total
                     dayModelCosts[day, default: [:]][model, default: TokenCost()] =
                         (dayModelCosts[day]?[model] ?? TokenCost()) + money
                     if let name = price.name { names[model] = name }
@@ -944,7 +957,7 @@ actor UsageLedgerReader {
 
             slots.append(UsageLedger.Slot(
                 start: start, tokens: tokens, cost: cost, unpricedTokens: unpricedTokens,
-                models: models, timings: timings[key] ?? [:]
+                models: models, timings: timings[key] ?? [:], modelCosts: modelCosts
             ))
 
             dayTokens[day, default: 0] += tokens
@@ -991,8 +1004,6 @@ actor UsageLedgerReader {
             slots: slots.sorted { $0.start < $1.start }
         )
     }
-
-    // MARK: - Scanning
 
     private func scan(
         _ provider: Provider
@@ -2117,8 +2128,6 @@ actor UsageLedgerReader {
             timings[slot, default: [:]][model] = (timings[slot]?[model] ?? ReplyTiming()) + timing
         }
     }
-
-    // MARK: - Line helpers
 
     /// Cheap substring test, so only the handful of lines that can carry
     /// counts are handed to the JSON parser.

@@ -98,8 +98,7 @@ extension AppSettings {
     static var spendSpanDefaultsKey: String { Key.spendSpan }
 
     /// The chart view last chosen, or the daily grid when nothing is stored or
-    /// what is stored is no longer offered. Takes the store as an argument so
-    /// the round trip can be pinned against an isolated suite.
+    /// what is stored is no longer offered.
     static func storedSpendActivityView(in defaults: UserDefaults) -> ActivityView {
         defaults.string(forKey: Key.spendActivityView)
             .flatMap(ActivityView.init(rawValue:)) ?? .default

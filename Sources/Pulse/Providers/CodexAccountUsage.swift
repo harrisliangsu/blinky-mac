@@ -22,7 +22,6 @@ struct CodexAccountUsage: Equatable, Sendable {
         var id: Date { date }
     }
 
-    /// A credit that clears a rate limit ahead of its reset.
     struct ResetCredit: Equatable, Sendable {
         let title: String
         let expiresAt: Date?
@@ -34,7 +33,6 @@ struct CodexAccountUsage: Equatable, Sendable {
     let currentStreakDays: Int
     let longestStreakDays: Int
     let availableResetCredits: Int
-    /// The credit expiring soonest, which is the one worth spending first.
     let nextExpiringCredit: ResetCredit?
     /// False when the rate-limit payload omitted `rateLimitResetCredits`.
     /// That is "unknown", not a count of zero.
@@ -49,7 +47,6 @@ struct CodexAccountUsage: Equatable, Sendable {
         self.days.suffix(days).reduce(0) { $0 + $1.tokens }
     }
 
-    /// The tail of the history, for the chart.
     func recent(_ count: Int) -> [Day] { Array(days.suffix(count)) }
 }
 
@@ -143,31 +140,22 @@ enum CodexResetCredits: Equatable, Sendable {
     case codexMissing
 }
 
-/// One available reset credit and when Codex says it lapses: what the expiry
-/// reminder works from (`ResetReminderRule.creditDeadlines`). Only credits
-/// Codex lists as `available` **with** an `expiresAt`; a used, redeeming or
-/// undated one has nothing to remind about.
+/// What the expiry reminder works from (`ResetReminderRule.creditDeadlines`):
+/// only `available` credits **with** an `expiresAt`.
 struct CodexResetCredit: Equatable, Sendable {
-    /// Codex's own `id`; without one, the title and the expiry, which is
-    /// what tells two credits apart on the page.
+    /// Codex's `id`; else title and expiry, which tell credits apart on the page.
     let id: String
     let expiresAt: Date
 }
 
-/// One answer from `account/rateLimits/read`, as the card and the reminder
-/// each need it.
 struct CodexResetCreditsReading: Equatable, Sendable {
     let summary: CodexResetCredits
-    /// Nil when Codex did not answer with a reset-credit block at all, which
-    /// is not the same as an answer listing none.
+    /// Nil (no reset-credit block) is not the same as an answer listing none.
     let expiring: [CodexResetCredit]?
 }
 
-/// Reads `account/usage/read` and the reset credits from `codex app-server`.
-///
-/// Only the app server offers these — the usage endpoint the panel normally
-/// uses carries limits, not history — so this is unavailable when the `codex`
-/// command can't be found.
+/// Only the app server offers these (the usage endpoint carries limits, not
+/// history), so this is unavailable when `codex` cannot be found.
 struct CodexAccountUsageService: Sendable {
     let server: CodexAppServer
 

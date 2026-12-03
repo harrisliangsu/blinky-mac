@@ -25,7 +25,6 @@ enum LegacyDefaults {
     private static let flag = "settings.adoptedLooseBinaryDefaults"
 
     static func migrateIfNeeded() {
-        // Nothing to do in the loose build — it *is* the old domain.
         guard Bundle.main.bundleIdentifier != nil else { return }
 
         let defaults = UserDefaults.standard

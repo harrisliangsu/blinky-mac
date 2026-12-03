@@ -30,6 +30,15 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
     /// of its own. Pinning it here means the other two routes are not tried at
     /// all, so a failure is reported rather than quietly answered elsewhere.
     case desktopApp
+    /// Only the key pasted into Settings (OpenCode Go: or the one OpenCode
+    /// saved, which is the same kind of credential).
+    case apiKey
+    /// Only the session read from the browser.
+    case browserSession
+    /// Only the login the provider's own tool saved on this Mac.
+    case savedLogin
+    /// Only the account signed in to in Pulse itself.
+    case pulseSignIn
 
     var id: String { rawValue }
 
@@ -44,9 +53,26 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
     ///
     /// Antigravity announces public resets by default. Personal quota is
     /// opt-in via Google's documented CLI; no desktop or HTTP API fallback.
+    ///
+    /// **Every provider with more than one route offers them.** `.automatic`
+    /// is the order they always took. One route is `[.automatic]`, and the
+    /// row states it instead (`Provider.statedRoute`). Kimi Code and Grok
+    /// keep the pasted key and the sign-in Blinky holds.
     static func options(for account: AccountKey) -> [UsageSource] {
-        if account.provider == .antigravity { return [.automatic, .tooling] }
-        return allCases.filter { $0 != .desktopApp || (account.provider == .claudeCode && account.isPrimary) }
+        switch account.provider {
+        case .antigravity: [.automatic, .tooling]
+        case .kimiCode, .grok: [.automatic, .endpoint, .tooling]
+        case .claudeCode: account.isPrimary
+            ? [.automatic, .endpoint, .tooling, .desktopApp]
+            : [.automatic, .endpoint, .tooling]
+        case .codex, .volcengine, .devin: [.automatic, .endpoint, .tooling]
+        case .openCodeGo, .deepSeek: [.automatic, .apiKey, .browserSession]
+        case .openDesign: [.automatic, .browserSession, .desktopApp]
+        case .jetBrainsAI: [.automatic, .desktopApp, .pulseSignIn]
+        case .glmCoding, .commandCode, .codebuff, .huggingFace, .kiloCode: [.automatic, .apiKey, .savedLogin]
+        case .grokBot: [.automatic, .pulseSignIn, .savedLogin]
+        default: [.automatic]
+        }
     }
 
     /// Whether *this route on this account* only produces a reading while the
@@ -89,21 +115,69 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
         case (.tooling, .kimiCode): .localized("Signed-in account")
         case (.tooling, .grok): .localized("Blinky login")
         case (.tooling, .antigravity): .localized("CLI")
+        case (.desktopApp, .jetBrainsAI): .localized("IDE's saved quota")
+        case (.pulseSignIn, .jetBrainsAI): .localized("JetBrains account")
+        case (.pulseSignIn, .grokBot): .localized("Cursor account")
+        case (.savedLogin, .grokBot): .localized("Cursor editor's login")
         case (.endpoint, _): .localized("Usage endpoint")
         case (.tooling, _): .localized("Provider tooling")
         case (.desktopApp, _): .localized("Desktop app")
+        case (.apiKey, _): .localized("API key")
+        case (.browserSession, _): .localized("Browser session")
+        case (.savedLogin, _): .localized("Saved login")
+        case (.pulseSignIn, _): .localized("Sign-in in Blinky")
+        }
+    }
+
+    /// What a route of one of the providers whose choice used to be made in
+    /// code does, or nil for the others (`detail(for:)` answers those).
+    private func pickedRouteDetail(for provider: Provider) -> String? {
+        let name = provider.displayName
+        switch (self, provider) {
+        case (.automatic, .openCodeGo), (.automatic, .deepSeek):
+            return .localized("Uses the key when it answers, else the console session.")
+        case (.automatic, .openDesign):
+            return .localized("Uses the browser session, else the login the Open Design app saved.")
+        case (.automatic, .jetBrainsAI):
+            return .localized("Reads the quota the IDE saved, else asks JetBrains once you sign in.")
+        case (.automatic, .grokBot):
+            return .localized("Uses your Cursor sign-in in Blinky, else the Cursor editor's login.")
+        case (.automatic, .glmCoding), (.automatic, .commandCode), (.automatic, .codebuff),
+             (.automatic, .huggingFace), (.automatic, .kiloCode):
+            return .localized("Uses the key you entered, else the login saved on this Mac.")
+        case (.apiKey, .openCodeGo):
+            return .localized("Uses the key you entered, or the one OpenCode saved.")
+        case (.apiKey, _):
+            return .localized("Uses only the key you entered.")
+        case (.browserSession, _):
+            return .localized("Reads the console with your signed-in browser session.")
+        case (.savedLogin, .glmCoding):
+            return .localized("Uses the key file a GLM tool saved on this Mac.")
+        case (.savedLogin, .grokBot):
+            return .localized("Reads your account's limits with the login Cursor saved.")
+        case (.savedLogin, _), (.desktopApp, .openDesign):
+            return .localized("Uses the login \(name) saved on this Mac.")
+        case (.desktopApp, .jetBrainsAI):
+            return .localized("Reads only the quota the IDE saved.")
+        case (.pulseSignIn, .jetBrainsAI):
+            return .localized("Asks JetBrains with the account you signed in to.")
+        case (.pulseSignIn, .grokBot):
+            return .localized("Asks Cursor with the account you signed in to.")
+        default:
+            return nil
         }
     }
 
     /// What the tooling route actually is, which differs per provider.
     func detail(for provider: Provider) -> String {
+        if self == .automatic, provider == .antigravity {
+            return .localized("Shows public reset announcements without reading your account.")
+        }
+        if let picked = pickedRouteDetail(for: provider) { return picked }
         guard let written = provider.handWritten else {
             return self == .automatic
                 ? .localized("Use the endpoint when possible, the other route when not.")
                 : .localized("Uses the key you entered.")
-        }
-        if self == .automatic, written == .antigravity {
-            return .localized("Shows public reset announcements without reading your account.")
         }
         return switch (self, written) {
         case (.automatic, .kimiCode):
@@ -185,6 +259,9 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
         case (_, .cursor):
             // Never shown, for the same reason: one route.
             .localized("Reads your account's limits with the login Cursor saved.")
+        case (.apiKey, _), (.browserSession, _), (.savedLogin, _), (.pulseSignIn, _):
+            // Not offered for these providers. A stored value reads as Automatic.
+            .localized("Uses the key you entered.")
         }
     }
 }

@@ -113,7 +113,7 @@ struct TokenSpendView: View {
             SettingsGroup(String.localized("Span")) {
                 SettingsRow(
                     String.localized("Counting"),
-                    subtitle: String.localized("Read from local records and exports, priced at models.dev's published rates."),
+                    subtitle: String.localized("Read from local records and exports, priced at published API rates."),
                     symbol: "calendar"
                 ) {
                     HStack(spacing: 8) {
@@ -174,7 +174,7 @@ struct TokenSpendView: View {
                 if modelSummary.isEmpty {
                     nothingForModel(modelFocus)
                 } else {
-                    ModelSpendDetailView(model: modelSummary)
+                    ModelSpendDetailView(model: modelSummary, priceChanged: refresh)
                 }
             } else if let focus {
                 if focused.isEmpty {
@@ -196,6 +196,7 @@ struct TokenSpendView: View {
                 empty
             } else {
                 glanceBody(summary)
+                CustomPricesGroup(changed: refresh)
             }
 
             notesBlock
@@ -1043,11 +1044,19 @@ struct TokenSpendView: View {
                             ShareBar(share: model.share)
                                 .frame(width: 64, height: 6)
 
-                            Text(String.localized("\(TokenCount.short(model.tokens)) tokens"))
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                                .frame(width: 76, alignment: .trailing)
+                            // The amount over its tokens, in one column of a
+                            // fixed width, so every row's bar starts at the
+                            // same place however long its figures are.
+                            VStack(alignment: .trailing, spacing: 2) {
+                                CostText(cost: model.cost, unpriced: model.unpricedTokens)
+                                    .font(.system(size: 13))
+                                Text(String.localized("\(TokenCount.short(model.tokens)) tokens"))
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 92, alignment: .trailing)
 
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 11, weight: .semibold))
@@ -1461,9 +1470,15 @@ enum SpendGlanceNotes {
         var estimate: [SpendGlanceNote] = []
         if !summary.isEmpty {
             estimate.append(SpendGlanceNote(
-                text: String.localized("Usage records, estimated at models.dev API rates—not an actual bill."),
+                text: String.localized("Usage records, estimated at published API rates—not an actual bill."),
                 help: nil
             ))
+            if summary.usesCustomPrices {
+                estimate.append(SpendGlanceNote(
+                    text: String.localized("Some models use prices you set."),
+                    help: nil
+                ))
+            }
             if summary.hasPartialCounts {
                 estimate.append(SpendGlanceNote(text: String.localized("Counts may be incomplete."), help: nil))
             }

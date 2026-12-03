@@ -153,7 +153,7 @@ struct AccountsGroup: View {
             String.localized("Signed in. The CLI login is used instead.")
         case .tooling, .desktopApp:
             String.localized("Signed in. Blinky holds a login for this Mac.")
-        case .automatic:
+        case .automatic, .apiKey, .browserSession, .savedLogin, .pulseSignIn:
             String.localized("Signed in. Blinky uses this when the CLI login is missing or refused.")
         }
     }

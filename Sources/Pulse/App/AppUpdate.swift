@@ -9,18 +9,13 @@ import UserNotifications
 ///
 /// **An EdDSA key is what makes this safe without an Apple Developer ID.**
 /// Sparkle refuses any archive not signed by the key in `Info.plist`, whoever
-/// served it — so the update path is verifiable even though the app itself
-/// carries only an ad-hoc signature. Apple's signing and notarisation are
-/// recommended by Sparkle rather than required, and the one thing they would
-/// fix — Gatekeeper blocking the *first* launch — is not something an updater
-/// can help with anyway.
+/// served it, so the update path is verifiable although the app itself carries
+/// only an ad-hoc signature.
 ///
 /// **Nothing starts unless Pulse is running from a bundle.** Sparkle needs an
-/// `Info.plist` carrying the feed URL and that public key, its framework in
+/// `Info.plist` with the feed URL and public key, its framework in
 /// `Contents/Frameworks`, and a version to compare against; a `swift run`
-/// build has none of them. Started anyway it would log complaints about a
-/// missing feed forever, and telling a developer their working copy is out of
-/// date is noise.
+/// build has none of them.
 ///
 /// Sparkle owns the windows and, at an hour or longer, the schedule. The
 /// interval is `UpdateCheckCadence`, written to `updateCheckInterval`, which
@@ -60,8 +55,8 @@ final class AppUpdate {
     /// Set once Sparkle has found something newer, so the menu bar can say so.
     private(set) var newer: Release?
     private(set) var isChecking = false
-    /// The last check couldn't reach the feed. Worth showing, because "no
-    /// update" and "no answer" look identical otherwise.
+    /// The last check couldn't reach the feed; otherwise "no update" and "no
+    /// answer" look identical.
     private(set) var didFail = false
 
     /// This build's version, or nil when it isn't running from a bundle.
@@ -303,12 +298,11 @@ final class AppUpdate {
 
     /// The feed for the language Pulse is set to, on this fork's GitHub files.
     ///
-    /// The notes in the update window come in one language: each item in
-    /// `appcast.xml` carries one `<description xml:lang>` per language and
-    /// Sparkle shows the one the **system's** languages pick, which Pulse's own
-    /// language setting cannot reach. So a Pulse set to a language reads that
-    /// language's copy of the feed (`appcast-zh.xml`, `appcast-en.xml`, written
-    /// by `Scripts/appcast.py` beside the main one). The changelog is written in
+    /// The update window's notes come in one language: each appcast item
+    /// carries one `<description xml:lang>` per language and Sparkle shows the
+    /// one the **system's** languages pick, which Pulse's language setting
+    /// cannot reach. So Pulse reads a per-language feed (`appcast-zh.xml`,
+    /// `appcast-en.xml`, written by `Scripts/appcast.py`). The changelog is in
     /// Chinese and English; Japanese, Korean and Russian read the English.
     ///
     /// `base` defaults to this fork. A bundle's `SUFeedURL` is used only when
@@ -367,11 +361,10 @@ final class AppUpdate {
         }
     }
 
-    /// Asks quietly, for a screen that is about to state the result: no
-    /// Sparkle window, just `newer` / `didFail` brought up to date. Opening
-    /// About calls this, so "up to date" there is an answer, not a default.
-    /// Skipped while any check or update is already under way — that one will
-    /// report, and starting another would only abort it.
+    /// Asks quietly for a screen about to state the result: no Sparkle window,
+    /// just `newer` / `didFail` brought up to date (About calls this). Skipped
+    /// while a check or update is under way; that one will report, and starting
+    /// another would abort it.
     func probe() {
         guard
             let updater = controller?.updater,

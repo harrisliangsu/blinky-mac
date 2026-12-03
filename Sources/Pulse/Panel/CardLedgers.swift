@@ -32,7 +32,6 @@ enum CardHistorySource: Equatable, Sendable {
         let provider: String
     }
 
-    /// Whether this Mac's records are read, which only Token spend allows.
     var readsThisMac: Bool { self != .accountStatistics && self != .accountLogs }
 }
 
@@ -199,6 +198,13 @@ final class CardLedgers {
     /// second OpenCode workspace's session in Settings left the card on the
     /// first workspace's history for as long as `lifetime` held it fresh.
     private static func inputs(for provider: Provider) -> String {
+        // **And the prices the user set.** A price changed in Settings is
+        // money on this card too; without it the card kept the old figures
+        // for as long as `lifetime` held them fresh.
+        "\(CustomModelPrices.signature())|\(consoleInputs(for: provider))"
+    }
+
+    private static func consoleInputs(for provider: Provider) -> String {
         switch provider {
         case .deepSeek:
             let token = DeepSeekConsole.keptToken.map { String($0.hashValue) } ?? ""
@@ -268,11 +274,9 @@ extension UsageLedger {
         return combined
     }
 
-    /// Several agents' ledgers as one, day by day — what the card needs of
-    /// them and no more: tokens, money, token kinds and models per day, the
-    /// models' names, and the quarter-hours the value estimate reads. The finer detail
-    /// (sessions, token kinds) is left behind, because nothing on the card
-    /// reads it.
+    /// Several agents' ledgers as one, day by day: tokens, money, token kinds and
+    /// models per day, model names, and the quarter-hours the value estimate reads.
+    /// Sessions and finer detail are dropped; the card does not read them.
     static func adding(_ ledgers: [UsageLedger]) -> UsageLedger {
         let present = ledgers.filter { !$0.days.isEmpty }
         guard present.count > 1 else { return present.first ?? .empty }

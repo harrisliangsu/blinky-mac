@@ -10,6 +10,15 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.54
+
+- **Antigravity does not open a browser when the Mac is offline or the CLI is signed out.** A refresh does not start `agy` while there is no network route, and a background read cannot open Google's sign-in page. Personal quota is still the optional CLI reading under Settings → Providers → Antigravity, after a manual refresh. [#134](https://github.com/qunqin24/Pulse/pull/134)
+- **Every provider's Connection group starts with Read usage from.** A provider with more than one route offers the choice there; a provider with one route names that route. Open it under Settings → Providers.
+- **A model's price can be set, and the model list shows its amount.** Under Token spend, open a model to set a price or restore the published rate. The model list shows that amount above the model's tokens.
+- **Devin's listed models are priced at Devin's published rates.** SWE-2, SWE-2.1 and the other Cognition models on Devin's price page are estimated at those rates in Token spend. [#105](https://github.com/qunqin24/Pulse/issues/105)
+- **Antigravity's estimated value uses each model group's own models.** A group's estimate is priced from the models that group contains.
+- **Antigravity sessions use the conversation's own title.** Token spend reads the title Antigravity saved and counts a subagent's work on the conversation that opened it.
+
 ## 1.5.53
 
 - **Show Antigravity’s Claude quota.** The five-hour and weekly limits stay visible even when the official CLI provides no reset date. [#133](https://github.com/harrisliangsu/blinky-mac/pull/133)

@@ -6,6 +6,15 @@
 Sparkle 更新窗口优先使用本文件（中文）；缺条目时回退英文 CHANGELOG.md。GitHub Release 仍由 [Scripts/release-notes.py](Scripts/release-notes.py) 生成双语正文。
 在打 tag 之前写好 `## x.y.z` 条目；语法与英文相同：列表、`**粗体**`、`` `代码` ``、`[链接](https://example.com)`。
 
+## 1.5.54
+
+- **Antigravity 在没有网络或 CLI 未登录时不会打开浏览器。** 这台 Mac 没有网络时不会启动 `agy`，后台读取也不会打开 Google 的登录页。个人额度仍在「设置 → 供应商 → Antigravity」中选择 CLI 后手动刷新。[#134](https://github.com/qunqin24/Pulse/pull/134)
+- **每个服务商的「连接」都以「用量来源」开头。** 有多条读取途径时可以在这里选择；只有一条时会写明途径。在「设置 → 供应商」中查看。
+- **可以设置模型价格，模型列表显示金额。** 在「Token 消耗」中打开一个模型，可以设置价格或恢复公布的价格。模型列表在 token 数上方显示该金额。
+- **Devin 列出的模型按 Devin 公布的价格估算。** SWE-2、SWE-2.1 以及 Devin 价格页上的其他 Cognition 模型，按这些价格计入「Token 消耗」。[#105](https://github.com/qunqin24/Pulse/issues/105)
+- **Antigravity 的额度价值按模型组自己的模型估算。** 每个模型组的推算金额只使用该组包含的模型。
+- **Antigravity 的会话使用对话自己的标题。** 「Token 消耗」读取 Antigravity 保存的标题，并把子代理的用量计入打开它的那次对话。
+
 ## 1.5.53
 
 - **显示 Antigravity 的 Claude 额度。** 官方 CLI 未提供重置时间时，仍显示 5 小时和每周额度。[#133](https://github.com/harrisliangsu/blinky-mac/pull/133)

@@ -19,8 +19,6 @@ struct QoderParsingTests {
     /// A day before the fixtures' reset, so their date is still ahead.
     private static let before = resetDate.addingTimeInterval(-86_400)
 
-    // MARK: - The credential
-
     /// Qoder's session cookie has no published name, so the filter drops what
     /// third-party analytics set and keeps the rest of what the host set.
     @Test("Analytics cookies are dropped, the host's own are kept")
@@ -278,8 +276,6 @@ struct QoderParsingTests {
         #expect(next.hasTurnedOver(since: 0.9, resetsAt: before))
     }
 
-    // MARK: - The parts
-
     /// The figures from issue #76, which the fixture's shape follows: a total
     /// at 43% used holding a resource pack at 95%. The details' `source` names
     /// and the pack's undated entry are written to the trial reply's shape,
@@ -370,8 +366,6 @@ struct QoderParsingTests {
         #expect(snapshot.plan == nil)
         #expect(snapshot.resourcePack == nil)
     }
-
-    // MARK: - Sites
 
     @Test("Each site asks its own host, and only its own")
     func sitesStayApart() {
