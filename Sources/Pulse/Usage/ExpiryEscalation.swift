@@ -114,8 +114,8 @@ final class ExpiryPopup {
         ))
         panel.center()
         panel.collectionBehavior = [.moveToActiveSpace]
-        NSApp.activate()
-        panel.makeKeyAndOrderFront(nil)
+        MainWindowActivation.orderFront(panel)
+        MainWindowActivation.claimFrontmostApplication()
     }
 }
 

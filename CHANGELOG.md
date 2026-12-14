@@ -10,6 +10,10 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.56
+
+- **Expiry reminders for reset cards and usage credits.** In Settings → Notifications, choose how early to be reminded, add ChatGPT credit dates, and optionally enable a foreground reminder during working hours. Automatic use is off by default and applies only to available Codex reset cards that are about to expire. [#139](https://github.com/harrisliangsu/blinky-mac/pull/139)
+
 ## 1.5.55
 
 - **Antigravity quota uses only Google's official CLI.** Personal quota is optional and reads only on manual refresh, after the Mac has a network route. If the CLI asks you to sign in, follow the official CLI flow.

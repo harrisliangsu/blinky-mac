@@ -1224,6 +1224,13 @@ final class UsageAlerts {
         let weekly = ResetReminderRule.weeklyProviders.contains(account.provider)
         if weekly {
             weeklyReadings[account.id] = ResetReminderRule.heldWeekly(weeklyReadings[account.id], after: reading, raw: raw)
+            if account == AccountKey(.codex), case .unavailable(let reason) = raw.state {
+                switch reason {
+                case .signInRequired, .signedOut, .notSignedIn:
+                    heldCredits.record([], for: account, at: Date())
+                default: break
+                }
+            }
         }
         let hadExpiry = expiryReadings[account.id] != nil
         if case .live = raw.state {
@@ -1380,6 +1387,14 @@ final class UsageAlerts {
         redeemingExpiry = true
         Task { [weak self] in
             guard let self else { return }
+            if automatically {
+                await self.readAuthorization()
+                guard self.authorization == .authorized || self.authorization == .provisional else {
+                    self.redeemingExpiry = false
+                    self.considerReminders()
+                    return
+                }
+            }
             let result = await redeemExpiryCard(id, deadline.at) { [weak self] in
                 guard let self, self.settings.isEnabled(deadline.account), deadline.at > Date() else { return false }
                 if !automatically { return true }
@@ -1431,7 +1446,7 @@ final class UsageAlerts {
                 content.subtitle = label ?? .localized("Usage credits")
                 content.body = label == nil
                     ? .localized("Your saved credit expiry is in \(Self.timeLeft(deadline.at.timeIntervalSince(now))), at \(Self.clockText(deadline.at)).")
-                    : Self.creditReminderBody(count: 1, soonest: deadline.at, now: now)
+                    : .localized("Usage credits expire in \(Self.timeLeft(deadline.at.timeIntervalSince(now))), at \(Self.clockText(deadline.at)).")
                 content.sound = .default
                 add(UNNotificationRequest(identifier: deadline.key, content: content, trigger: nil))
             }

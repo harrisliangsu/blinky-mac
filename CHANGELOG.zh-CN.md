@@ -6,6 +6,10 @@
 Sparkle 更新窗口优先使用本文件（中文）；缺条目时回退英文 CHANGELOG.md。GitHub Release 仍由 [Scripts/release-notes.py](Scripts/release-notes.py) 生成双语正文。
 在打 tag 之前写好 `## x.y.z` 条目；语法与英文相同：列表、`**粗体**`、`` `代码` ``、`[链接](https://example.com)`。
 
+## 1.5.56
+
+- **重置卡和 Credits 到期提醒。** 在「设置 → 通知」选择提前多久提醒、添加 ChatGPT Credits 到期日期，也可以开启工作时段弹窗。自动使用默认关闭，只适用于即将到期且仍可用的 Codex 重置卡。[#139](https://github.com/harrisliangsu/blinky-mac/pull/139)
+
 ## 1.5.55
 
 - **Antigravity 的额度只通过 Google 官方 CLI 查询。** 个人额度为可选功能，有网络时手动刷新。如果 CLI 要求登录，请按官方 CLI 的流程操作。
