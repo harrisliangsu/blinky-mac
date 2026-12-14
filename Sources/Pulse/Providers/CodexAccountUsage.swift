@@ -331,14 +331,28 @@ struct CodexAccountUsageService: Sendable {
     func consumeExpiringCredit(
         id: String, expiry: Date, mayConsume: @MainActor () -> Bool
     ) async -> ConsumeOutcome {
-        guard let limits = try? await server.rateLimits(),
+        await Self.consumeExpiringCredit(
+            id: id, expiry: expiry, now: { Date() },
+            read: { try await server.rateLimits() },
+            mayConsume: mayConsume,
+            write: { key, creditID in
+                try await server.consumeResetCredit(idempotencyKey: key, creditID: creditID)
+            }
+        )
+    }
+
+    @MainActor
+    static func consumeExpiringCredit(
+        id: String, expiry: Date, now: @MainActor () -> Date,
+        read: @MainActor () async throws -> Data, mayConsume: @MainActor () -> Bool,
+        write: @MainActor (String, String) async throws -> Data
+    ) async -> ConsumeOutcome {
+        guard let limits = try? await read(),
               let root = try? JSONSerialization.jsonObject(with: limits) as? [String: Any],
-              Self.confirmsAvailableCredit(id, expiry: expiry, in: root, now: Date())
+              Self.confirmsAvailableCredit(id, expiry: expiry, in: root, now: now())
         else { return .unreported }
         guard mayConsume() else { return .unreported }
-        guard let data = try? await server.consumeResetCredit(
-            idempotencyKey: Self.expiryRedemptionKey(id: id, expiry: expiry), creditID: id
-        ),
+        guard let data = try? await write(Self.expiryRedemptionKey(id: id, expiry: expiry), id),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return .unreported }
         return Self.consumeOutcome(in: object)
     }
