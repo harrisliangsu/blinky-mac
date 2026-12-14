@@ -826,6 +826,7 @@ final class UsageAlerts {
     private var expiryScreenReady = true
     private var popupDeadline: ResetDeadline?
     private var redeemingExpiry = false
+    private var nextAutomaticPreflight: Date = .distantPast
     private var expiryBook: ExpiryEscalationBook?
     private static let expiryBookKey = "state.expiryEscalationBook"
 
@@ -1369,7 +1370,7 @@ final class UsageAlerts {
            let first = sorted.first(where: { $0.redemptionID != nil && book.attempted[$0.key] == nil }) {
             let threshold = first.at.addingTimeInterval(-TimeInterval(rule.autoLead.rawValue) * 60)
             let cooldown = book.lastAutomaticAttempt?.addingTimeInterval(5 * 60) ?? .distantPast
-            let autoAt = max(threshold, cooldown)
+            let autoAt = max(threshold, cooldown, nextAutomaticPreflight)
             if autoAt < first.at {
                 if autoAt > now { next.append(autoAt) }
                 else { redeemExpiry(first, automatically: true) }
@@ -1380,10 +1381,6 @@ final class UsageAlerts {
 
     private func redeemExpiry(_ deadline: ResetDeadline, automatically: Bool) {
         guard !redeemingExpiry, let id = deadline.redemptionID, let redeemExpiryCard else { return }
-        if automatically {
-            var book = loadExpiryBook()
-            guard book.reserve(deadline, at: Date()), saveExpiryBook(book) else { return }
-        }
         redeemingExpiry = true
         Task { [weak self] in
             guard let self else { return }
@@ -1395,14 +1392,31 @@ final class UsageAlerts {
                     return
                 }
             }
+            var willDispatch = false
             let result = await redeemExpiryCard(id, deadline.at) { [weak self] in
                 guard let self, self.settings.isEnabled(deadline.account), deadline.at > Date() else { return false }
                 if !automatically { return true }
-                return self.settings.expiryEscalation.automatic && self.settings.alertsBeforeCreditExpiry
-                    && (self.authorization == .authorized || self.authorization == .provisional)
-                    && deadline.at.timeIntervalSinceNow <= TimeInterval(self.settings.expiryEscalation.autoLead.rawValue) * 60
+                let now = Date()
+                guard self.settings.expiryEscalation.automatic, self.settings.alertsBeforeCreditExpiry,
+                      self.authorization == .authorized || self.authorization == .provisional,
+                      deadline.at.timeIntervalSince(now) <= TimeInterval(self.settings.expiryEscalation.autoLead.rawValue) * 60
+                else { return false }
+
+                // The provider calls this only after confirming the exact card.
+                // Record the attempt before dispatch so an ambiguous write cannot retry.
+                var book = self.loadExpiryBook()
+                guard book.reserve(deadline, at: now), self.saveExpiryBook(book) else { return false }
+                willDispatch = true
+                return true
             }
             self.redeemingExpiry = false
+            if automatically, !willDispatch {
+                // No request was issued. Try a new read, not a blind redemption.
+                // Back off even if a refresh comes back immediately.
+                self.nextAutomaticPreflight = Date().addingTimeInterval(60)
+                self.considerReminders()
+                return
+            }
             if !automatically, self.expiryScreenReady {
                 self.popupDeadline = nil
                 self.expiryPopup.show(body: result.message, canRedeem: false, redeem: {},
