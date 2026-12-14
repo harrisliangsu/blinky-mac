@@ -1058,12 +1058,37 @@ final class AppSettings {
         didSet { alertsBeforeWeeklyResetChanged(from: oldValue) }
     }
 
-    /// Say, 1 day and 1 hour before each of Codex's limit reset credits
-    /// expires, that it is about to. Off by default. While on, the credits are
-    /// read on every Codex refresh even with the card's row off
-    /// (`UsageStore.refreshCodexResetCredits`).
+    /// Warn before an unused reset card expires, even with its card row off.
     var alertsBeforeCreditExpiry = false {
         didSet { alertsBeforeCreditExpiryChanged(from: oldValue) }
+    }
+
+    var resetCardExpiryLead: ExpiryLead = .legacy {
+        didSet { defaults.set(resetCardExpiryLead.rawValue, forKey: Key.resetCardExpiryLead) }
+    }
+
+    var alertsBeforeUsageCreditExpiry = false {
+        didSet { defaults.set(alertsBeforeUsageCreditExpiry, forKey: Key.alertsBeforeUsageCreditExpiry) }
+    }
+
+    var usageCreditExpiryLead: ExpiryLead = .oneWeek {
+        didSet { defaults.set(usageCreditExpiryLead.rawValue, forKey: Key.usageCreditExpiryLead) }
+    }
+
+    var expiryEscalation = ExpiryEscalationSettings() {
+        didSet {
+            if let data = try? JSONEncoder().encode(expiryEscalation) {
+                defaults.set(data, forKey: Key.expiryEscalation)
+            }
+        }
+    }
+
+    var localCreditExpiries: [LocalCreditExpiry] = [] {
+        didSet {
+            if let data = try? JSONEncoder().encode(localCreditExpiries) {
+                defaults.set(data, forKey: Key.localCreditExpiries)
+            }
+        }
     }
 
     /// The month whose recap was last announced, as `Recap.Period.key`

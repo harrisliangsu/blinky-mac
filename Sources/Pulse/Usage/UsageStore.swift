@@ -125,6 +125,14 @@ final class UsageStore {
         self.cache = cache
         self.clock = clock
 
+        alerts?.redeemExpiryCard = { [weak self] id, expiry, mayConsume in
+            guard let self, self.settings.isEnabled(AccountKey(.codex)) else { return .failed }
+            let outcome = await CodexAccountUsageService(server: self.appServer)
+                .consumeExpiringCredit(id: id, expiry: expiry, mayConsume: mayConsume)
+            self.refreshCodexResetCredits()
+            return .codex(outcome)
+        }
+
         for account in settings.allAccounts {
             usage[account.id] = Self.initialState(for: account)
         }
@@ -1178,10 +1186,12 @@ final class UsageStore {
         observers = [
             observe(NSWorkspace.screensDidSleepNotification, on: workspace) { store in
                 store.screensAsleep = true
+                store.alerts?.setExpiryScreenReady(false)
                 store.updateActivityMonitor()
             },
             observe(NSWorkspace.screensDidWakeNotification, on: workspace) { store in
                 store.screensAsleep = false
+                store.alerts?.setExpiryScreenReady(true)
                 store.updateActivityMonitor()
                 // Whatever happened while the display was off, the numbers on
                 // screen are now the oldest they will ever be.

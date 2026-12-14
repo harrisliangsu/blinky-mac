@@ -37,6 +37,11 @@ extension AppSettings.Key {
     static let exhaustionNotifyBeforeReset = "settings.exhaustionNotifyBeforeReset"
     static let alertsBeforeWeeklyReset = "settings.alertsBeforeWeeklyReset"
     static let alertsBeforeCreditExpiry = "settings.alertsBeforeCreditExpiry"
+    static let resetCardExpiryLead = "settings.resetCardExpiryLead"
+    static let alertsBeforeUsageCreditExpiry = "settings.alertsBeforeUsageCreditExpiry"
+    static let usageCreditExpiryLead = "settings.usageCreditExpiryLead"
+    static let expiryEscalation = "settings.expiryEscalation"
+    static let localCreditExpiries = "settings.localCreditExpiries"
 }
 
 extension AppSettings.Default {
@@ -232,7 +237,9 @@ extension AppSettings {
 
     /// Whether either reminder before a deadline is on (`ResetReminderMemory`).
     /// Not a usage alert: it writes no `alerts.json`.
-    var wantsResetReminders: Bool { alertsBeforeWeeklyReset || alertsBeforeCreditExpiry }
+    var wantsResetReminders: Bool {
+        alertsBeforeWeeklyReset || alertsBeforeCreditExpiry || alertsBeforeUsageCreditExpiry || expiryEscalation.automatic
+    }
 
     /// Whether Codex's reset credits are asked for on its refreshes
     /// (`UsageStore.refreshCodexResetCredits`): for the card's row, for the
@@ -319,5 +326,18 @@ extension AppSettings {
         }
         alertsBeforeWeeklyReset = defaults.bool(forKey: Key.alertsBeforeWeeklyReset)
         alertsBeforeCreditExpiry = defaults.bool(forKey: Key.alertsBeforeCreditExpiry)
+        resetCardExpiryLead = (defaults.object(forKey: Key.resetCardExpiryLead) as? Int)
+            .flatMap(ExpiryLead.init(rawValue:)) ?? .legacy
+        alertsBeforeUsageCreditExpiry = defaults.bool(forKey: Key.alertsBeforeUsageCreditExpiry)
+        usageCreditExpiryLead = (defaults.object(forKey: Key.usageCreditExpiryLead) as? Int)
+            .flatMap(ExpiryLead.init(rawValue:)).flatMap { $0 == .legacy ? nil : $0 } ?? .oneWeek
+        if let data = defaults.data(forKey: Key.expiryEscalation),
+           let stored = try? JSONDecoder().decode(ExpiryEscalationSettings.self, from: data) {
+            expiryEscalation = stored
+        }
+        if let data = defaults.data(forKey: Key.localCreditExpiries),
+           let entries = try? JSONDecoder().decode([LocalCreditExpiry].self, from: data) {
+            localCreditExpiries = entries
+        }
     }
 }
