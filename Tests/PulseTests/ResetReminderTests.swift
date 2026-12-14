@@ -431,4 +431,47 @@ extension ResetReminderTests {
         #expect(!repeated)
         #expect(reopened.lastAutomaticAttempt == Self.now)
     }
+
+    @Test("A failed preflight does not spend the card or block a later exact read")
+    @MainActor
+    func automaticExpiryPreflightRetry() async throws {
+        enum SyntheticFailure: Error { case timeout }
+        let now = Self.now
+        let expiry = now.addingTimeInterval(300)
+        let card = ResetDeadline(account: AccountKey(.codex), subject: .creditExpiry(id: "synthetic"), at: expiry)
+        let countOnly = Data(#"{"rateLimitResetCredits":{"count":1}}"#.utf8)
+        let available = try JSONSerialization.data(withJSONObject: [
+            "rateLimitResetCredits": ["credits": [
+                ["id": "synthetic", "status": "available", "expiresAt": expiry.timeIntervalSince1970]
+            ]]
+        ])
+        var book = ExpiryEscalationBook()
+        var writes: [String] = []
+        let reserve: @MainActor () -> Bool = { book.reserve(card, at: now) }
+        let write: @MainActor (String, String) async throws -> Data = { _, id in
+            writes.append(id)
+            throw SyntheticFailure.timeout
+        }
+
+        _ = await CodexAccountUsageService.consumeExpiringCredit(
+            id: "synthetic", expiry: expiry, now: { now },
+            read: { throw SyntheticFailure.timeout }, mayConsume: reserve, write: write
+        )
+        _ = await CodexAccountUsageService.consumeExpiringCredit(
+            id: "synthetic", expiry: expiry, now: { now },
+            read: { countOnly }, mayConsume: reserve, write: write
+        )
+        #expect(writes.isEmpty)
+        #expect(book.attempted.isEmpty)
+
+        for _ in 0..<2 {
+            _ = await CodexAccountUsageService.consumeExpiringCredit(
+                id: "synthetic", expiry: expiry, now: { now },
+                read: { available }, mayConsume: reserve, write: write
+            )
+        }
+        #expect(writes == ["synthetic"])
+        #expect(book.lastAutomaticAttempt == now)
+    }
+
 }
