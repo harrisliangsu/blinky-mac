@@ -1761,3 +1761,12 @@
 "Time unit" = "Единица времени";
 
 "Add time" = "Добавить время";
+
+/* Inline notification submenus */
+"Usage limits" = "Лимиты использования";
+"Quota reset reminders" = "Напоминания о сбросе лимитов";
+"Resource expiry reminders" = "Напоминания об истечении срока";
+"Reset card expiry" = "Срок действия карт сброса";
+"Credits expiry" = "Срок действия кредитов";
+"Reset card and Credits pop-ups" = "Всплывающие окна для карт сброса и кредитов";
+"Remind before expiry" = "Напомнить до истечения срока";

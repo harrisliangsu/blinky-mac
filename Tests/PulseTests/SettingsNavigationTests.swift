@@ -76,6 +76,9 @@ struct SettingsNavigationTests {
         LocalizationSource.use(.chineseSimplified)
         #expect(SettingsPane.usageCard.title == "用量")
         #expect(SettingsPane.notifications.title == "通知")
+        #expect(SettingsPane.notifications.searchTerms.contains("重置卡到期"))
+        #expect(SettingsPane.notifications.searchTerms.contains("Credits 到期"))
+        #expect(SettingsPane.notifications.searchTerms.contains("限额重置提醒"))
         #expect(String.localized("Usage card") == "用量卡片")
         #expect(String.localized("Exhaustion and reminders") == "用尽与提醒")
     }
@@ -112,21 +115,15 @@ struct SettingsNavigationTests {
         #expect(navigation.pane == .providers)
     }
 
-    @Test("Notification submenus keep Notifications selected and support history and restoration")
-    func notificationSubmenus() {
+    @Test("Old notification detail bookmarks open the single Notifications pane")
+    func notificationBookmarks() {
         let navigation = SettingsNavigation()
-        navigation.open(.notifications)
-        navigation.open(.notificationExpiry)
-        #expect(SettingsPane.sidebarRow(for: navigation.pane, listed: SettingsPane.fixedPanes) == .notifications)
-        navigation.goBack(where: always)
-        #expect(navigation.pane == .notifications)
-        navigation.goForward(where: always)
-        #expect(navigation.pane == .notificationExpiry)
-
-        for pane in [SettingsPane.notificationExpiry, .notificationReset] {
-            #expect(!SettingsPane.fixedPanes.contains(pane))
-            #expect(SettingsPaneBookmark.pane(from: SettingsPaneBookmark.token(for: pane), accounts: []) == pane)
+        for bookmark in ["notificationExpiry", "notificationReset"] {
+            #expect(SettingsPaneBookmark.pane(from: bookmark, accounts: []) == .notifications)
         }
+        navigation.restore(.notifications)
+        #expect(navigation.back.isEmpty)
+        #expect(SettingsPaneBookmark.token(for: navigation.pane) == "notifications")
     }
 
     @Test("The last pane is stored, and a removed account opens Providers")

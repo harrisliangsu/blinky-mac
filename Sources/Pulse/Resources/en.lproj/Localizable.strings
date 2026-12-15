@@ -1767,3 +1767,12 @@
 "Time unit" = "Time unit";
 
 "Add time" = "Add time";
+
+/* Inline notification submenus */
+"Usage limits" = "Usage limits";
+"Quota reset reminders" = "Quota reset reminders";
+"Resource expiry reminders" = "Resource expiry reminders";
+"Reset card expiry" = "Reset card expiry";
+"Credits expiry" = "Credits expiry";
+"Reset card and Credits pop-ups" = "Reset card and Credits pop-ups";
+"Remind before expiry" = "Remind before expiry";

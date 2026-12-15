@@ -10,10 +10,41 @@ struct ExpiryNotificationsGroup: View {
     @State private var draft: [LocalCreditExpiry] = []
 
     var body: some View {
-        SettingsRow(
-            String.localized("Before a limit reset credit expires"),
-            subtitle: String.localized("Remind me before an unused reset card expires."),
+        NotificationDisclosure(
+            String.localized("Reset card expiry"),
             symbol: "arrow.counterclockwise.circle"
+        ) {
+            resetCardRows
+            SettingsRowDivider()
+            ExpiryEscalationControls(settings: settings, alerts: alerts, section: .automatic)
+        }
+
+        SettingsRowDivider()
+
+        NotificationDisclosure(
+            String.localized("Credits expiry"),
+            symbol: "calendar.badge.clock"
+        ) {
+            creditRows
+        }
+
+        SettingsRowDivider()
+
+        NotificationDisclosure(
+            String.localized("Reset card and Credits pop-ups"),
+            symbol: "macwindow"
+        ) {
+            ExpiryEscalationControls(settings: settings, alerts: alerts, section: .popup)
+        }
+    }
+
+    @ViewBuilder
+    private var resetCardRows: some View {
+        SettingsRow(
+            String.localized("Remind before expiry"),
+            subtitle: String.localized("Remind me before an unused reset card expires."),
+            symbol: "bell",
+            nested: true
         ) {
             Toggle("", isOn: Binding(
                 get: { settings.alertsBeforeCreditExpiry },
@@ -40,13 +71,15 @@ struct ExpiryNotificationsGroup: View {
                 alerts.considerReminders()
             }
         }
+    }
 
-        SettingsRowDivider()
-
+    @ViewBuilder
+    private var creditRows: some View {
         SettingsRow(
-            String.localized("Before usage credits expire"),
+            String.localized("Remind before expiry"),
             subtitle: String.localized("Uses reported expiry dates and any ChatGPT dates you add."),
-            symbol: "calendar.badge.clock"
+            symbol: "bell",
+            nested: true
         ) {
             Toggle("", isOn: Binding(
                 get: { settings.alertsBeforeUsageCreditExpiry },
@@ -267,17 +300,22 @@ private struct ExpiryScheduleRow: View {
     }
 }
 
-struct ExpiryEscalationControls: View {
+private struct ExpiryEscalationControls: View {
+    enum Section { case popup, automatic }
+
     let settings: AppSettings
     let alerts: UsageAlerts
+    let section: Section
     @State private var confirmAutomatic = false
 
     var body: some View {
-        SettingsGroup(String.localized("Urgent expiry reminders")) {
+        switch section {
+        case .popup:
             SettingsRow(
                 String.localized("Bring a reminder to the front"),
                 subtitle: String.localized("Only on weekdays during the hours below."),
-                symbol: "macwindow"
+                symbol: "macwindow",
+                nested: true
             ) {
                 Toggle("", isOn: binding(\.popup))
                     .labelsHidden().toggleStyle(.switch)
@@ -302,11 +340,12 @@ struct ExpiryEscalationControls: View {
                 }
             }
 
-            SettingsRowDivider()
+        case .automatic:
             SettingsRow(
                 String.localized("Automatically use a Codex reset card"),
                 subtitle: String.localized("Only an available, expiring card. Never buys a reset or spends usage credits."),
-                symbol: "arrow.counterclockwise"
+                symbol: "arrow.counterclockwise",
+                nested: true
             ) {
                 Toggle("", isOn: Binding(
                     get: { settings.expiryEscalation.automatic },

@@ -1769,3 +1769,12 @@
 "Time unit" = "時間單位";
 
 "Add time" = "新增時間";
+
+/* Inline notification submenus */
+"Usage limits" = "用量限額";
+"Quota reset reminders" = "限額重設提醒";
+"Resource expiry reminders" = "資源到期提醒";
+"Reset card expiry" = "重設卡到期";
+"Credits expiry" = "Credits 到期";
+"Reset card and Credits pop-ups" = "重設卡與 Credits 彈出提醒";
+"Remind before expiry" = "到期前提醒";
