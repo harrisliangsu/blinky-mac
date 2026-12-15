@@ -10,6 +10,10 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.57
+
+- **Notification submenus and custom expiry schedules.** Reset cards, usage credits, foreground popups and optional automatic card use now live in Expiry reminders, separate from quota resets. Enter a number and choose hours or days for each reminder. New schedules default to one day; saved custom schedules are retained. [#141](https://github.com/harrisliangsu/blinky-mac/pull/141)
+
 ## 1.5.56
 
 - **Expiry reminders for reset cards and usage credits.** In Settings → Notifications, choose how early to be reminded, add ChatGPT credit dates, and optionally enable a foreground reminder during working hours. Automatic use is off by default and applies only to available Codex reset cards that are about to expire. [#139](https://github.com/harrisliangsu/blinky-mac/pull/139)
