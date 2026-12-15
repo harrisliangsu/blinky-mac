@@ -6,22 +6,22 @@
         <description>Updates for Blinky.</description>
         <language>zh-CN</language>
         <item>
-            <title>1.5.55</title>
-            <pubDate>Thu, 03 Dec 2026 10:41:11 -0000</pubDate>
-            <sparkle:version>1.5.55</sparkle:version>
-            <sparkle:shortVersionString>1.5.55</sparkle:shortVersionString>
+            <title>1.5.56</title>
+            <pubDate>Tue, 15 Dec 2026 08:40:48 -0000</pubDate>
+            <sparkle:version>1.5.56</sparkle:version>
+            <sparkle:shortVersionString>1.5.56</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.55</link>
+            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.56</link>
             <description><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.55</h2><ul><li><strong>Antigravity quota uses only Google&#x27;s official CLI.</strong> Personal quota is optional and reads only on manual refresh, after the Mac has a network route. If the CLI asks you to sign in, follow the official CLI flow.</li><li><strong>Antigravity Token spend history is no longer read or shown.</strong> Blinky does not read the private conversation database or locally captured sessions. Other providers are unchanged.</li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.55">Release notes on GitHub</a></p>]]></description>
-            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.55/Blinky-1.5.55.zip"
-                       length="24647752"
+</style><h2>Blinky 1.5.56</h2><ul><li><strong>Expiry reminders for reset cards and usage credits.</strong> In Settings → Notifications, choose how early to be reminded, add ChatGPT credit dates, and optionally enable a foreground reminder during working hours. Automatic use is off by default and applies only to available Codex reset cards that are about to expire. <a href="https://github.com/harrisliangsu/blinky-mac/pull/139">#139</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.56">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.56/Blinky-1.5.56.zip"
+                       length="24875428"
                        type="application/octet-stream"
-                       sparkle:edSignature="P+xOvtsfrTXtfzG1s/8HBHu63gHa1tN36MjjCR6l62U6OmliSiYUVTdWdVM2GXqvQaGOlEm55JipiQ+RUFUMCw==" />
+                       sparkle:edSignature="+Sy/ZKnnT6lBqs5LoKfsOlfm6DL9yaG5zYLkSYcdeexM1b5t0THTQvtH19xGxk/BP7a5JKlnRLL3q7hB1HQYBQ==" />
         </item>
     </channel>
 </rss>
