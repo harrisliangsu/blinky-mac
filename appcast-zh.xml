@@ -6,22 +6,22 @@
         <description>Updates for Blinky.</description>
         <language>zh-CN</language>
         <item>
-            <title>1.5.56</title>
-            <pubDate>Tue, 15 Dec 2026 08:40:48 -0000</pubDate>
-            <sparkle:version>1.5.56</sparkle:version>
-            <sparkle:shortVersionString>1.5.56</sparkle:shortVersionString>
+            <title>1.5.57</title>
+            <pubDate>Tue, 15 Dec 2026 11:26:06 -0000</pubDate>
+            <sparkle:version>1.5.57</sparkle:version>
+            <sparkle:shortVersionString>1.5.57</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.56</link>
+            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.57</link>
             <description><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.56</h2><ul><li><strong>重置卡和 Credits 到期提醒。</strong> 在「设置 → 通知」选择提前多久提醒、添加 ChatGPT Credits 到期日期，也可以开启工作时段弹窗。自动使用默认关闭，只适用于即将到期且仍可用的 Codex 重置卡。<a href="https://github.com/harrisliangsu/blinky-mac/pull/139">#139</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.56">在 GitHub 查看更新说明</a></p>]]></description>
-            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.56/Blinky-1.5.56.zip"
-                       length="24875428"
+</style><h2>Blinky 1.5.57</h2><ul><li><strong>通知子菜单与自定义到期时间。</strong> 重置卡、Credits、弹窗和可选的自动用卡集中在「到期提醒」，与「重置提醒」分开。数字和小时／天分别设置，默认提前 1 天，保留已保存的自定义时间。<a href="https://github.com/harrisliangsu/blinky-mac/pull/141">#141</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.57">在 GitHub 查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.57/Blinky-1.5.57.zip"
+                       length="24947577"
                        type="application/octet-stream"
-                       sparkle:edSignature="+Sy/ZKnnT6lBqs5LoKfsOlfm6DL9yaG5zYLkSYcdeexM1b5t0THTQvtH19xGxk/BP7a5JKlnRLL3q7hB1HQYBQ==" />
+                       sparkle:edSignature="ir///51ebIWGBBcdCjvKP+pBVVOJWQPek/5xv0oovRygvCPTALZXRLO842IV45uTSs94ZThgBhaE6L5I3q2gAA==" />
         </item>
     </channel>
 </rss>
