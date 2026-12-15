@@ -1757,3 +1757,5 @@
 "A Codex reset card expires in %@, at %@." = "一張 Codex 重設卡將在 %@ 後到期，到期時間為 %@。";
 "Usage credits expire in %@, at %@." = "一批 Credits 將在 %@ 後到期，到期時間為 %@。";
 "Automatic reset card use" = "自動使用重設卡";
+
+"No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "未傳送重設請求。請到 Codex → 設定 → 用量與帳單 → 使用上限重設 → 可用，手動查看。";

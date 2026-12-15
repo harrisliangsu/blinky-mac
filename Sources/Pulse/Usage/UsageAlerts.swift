@@ -1414,6 +1414,20 @@ final class UsageAlerts {
                 // No request was issued. Try a new read, not a blind redemption.
                 // Back off even if a refresh comes back immediately.
                 self.nextAutomaticPreflight = Date().addingTimeInterval(60)
+                if self.settings.expiryEscalation.automatic,
+                   self.settings.alertsBeforeCreditExpiry,
+                   self.settings.isEnabled(deadline.account),
+                   self.authorization == .authorized || self.authorization == .provisional {
+                    var book = self.loadExpiryBook()
+                    if book.markPreflightNotice(deadline, at: Date()), self.saveExpiryBook(book) {
+                        let content = UNMutableNotificationContent()
+                        content.title = self.settings.label(for: deadline.account)
+                        content.subtitle = .localized("Automatic reset card use")
+                        content.body = .localized("No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets.")
+                        content.sound = .default
+                        self.add(UNNotificationRequest(identifier: "expiry-preflight|\(deadline.key)", content: content, trigger: nil))
+                    }
+                }
                 self.considerReminders()
                 return
             }

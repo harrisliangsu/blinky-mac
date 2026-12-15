@@ -464,6 +464,13 @@ extension ResetReminderTests {
         #expect(writes.isEmpty)
         #expect(book.attempted.isEmpty)
 
+        let firstNotice = book.markPreflightNotice(card, at: now)
+        #expect(firstNotice)
+        book = try JSONDecoder().decode(ExpiryEscalationBook.self, from: JSONEncoder().encode(book))
+        let repeatedNotice = book.markPreflightNotice(card, at: now.addingTimeInterval(60))
+        #expect(!repeatedNotice)
+        #expect(book.attempted.isEmpty)
+
         for _ in 0..<2 {
             _ = await CodexAccountUsageService.consumeExpiringCredit(
                 id: "synthetic", expiry: expiry, now: { now },

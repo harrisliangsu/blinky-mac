@@ -1757,3 +1757,5 @@
 "A Codex reset card expires in %@, at %@." = "Codex のリセットカードが %@ 後の %@ に期限切れになります。";
 "Usage credits expire in %@, at %@." = "クレジットが %@ 後の %@ に期限切れになります。";
 "Automatic reset card use" = "リセットカードの自動使用";
+
+"No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "リセットはリクエストされませんでした。Codex の「設定 → 使用量と請求 → 使用制限のリセット → 利用可能」をご確認ください。";

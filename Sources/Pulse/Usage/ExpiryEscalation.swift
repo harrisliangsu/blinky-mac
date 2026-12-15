@@ -50,12 +50,23 @@ struct ExpiryEscalationBook: Codable {
     var shown: [String: Date] = [:]
     var attempted: [String: Date] = [:]
     var lastAutomaticAttempt: Date?
+    private(set) var preflightNotices: [String: Date]?
 
     mutating func prune(at now: Date) {
         // Keep a short tail even if the provider briefly changes a deadline.
         let cutoff = now.addingTimeInterval(-7 * 86_400)
         shown = shown.filter { $0.value > cutoff }
         attempted = attempted.filter { $0.value > cutoff }
+        preflightNotices = preflightNotices?.filter { $0.value > cutoff }
+    }
+
+    mutating func markPreflightNotice(_ deadline: ResetDeadline, at now: Date) -> Bool {
+        guard deadline.at > now, deadline.redemptionID != nil, attempted[deadline.key] == nil,
+              preflightNotices?[deadline.key] == nil else { return false }
+        var notices = preflightNotices ?? [:]
+        notices[deadline.key] = deadline.at
+        preflightNotices = notices
+        return true
     }
 
     /// Reserve a specific card before any write. A timeout must not trigger
