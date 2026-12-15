@@ -112,6 +112,23 @@ struct SettingsNavigationTests {
         #expect(navigation.pane == .providers)
     }
 
+    @Test("Notification submenus keep Notifications selected and support history and restoration")
+    func notificationSubmenus() {
+        let navigation = SettingsNavigation()
+        navigation.open(.notifications)
+        navigation.open(.notificationExpiry)
+        #expect(SettingsPane.sidebarRow(for: navigation.pane, listed: SettingsPane.fixedPanes) == .notifications)
+        navigation.goBack(where: always)
+        #expect(navigation.pane == .notifications)
+        navigation.goForward(where: always)
+        #expect(navigation.pane == .notificationExpiry)
+
+        for pane in [SettingsPane.notificationExpiry, .notificationReset] {
+            #expect(!SettingsPane.fixedPanes.contains(pane))
+            #expect(SettingsPaneBookmark.pane(from: SettingsPaneBookmark.token(for: pane), accounts: []) == pane)
+        }
+    }
+
     @Test("The last pane is stored, and a removed account opens Providers")
     func lastPane() {
         let (defaults, cleanup) = AppSettingsPersistenceTests.isolatedDefaults()

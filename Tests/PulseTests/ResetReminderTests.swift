@@ -481,4 +481,20 @@ extension ResetReminderTests {
         #expect(book.lastAutomaticAttempt == now)
     }
 
+    @Test("Custom hours normalize and fire only once per configured stage")
+    func customExpiryHours() {
+        let expiry = Self.now.addingTimeInterval(48 * Self.hour)
+        let card = ResetDeadline(account: AccountKey(.codex), subject: .creditExpiry(id: "synthetic"), at: expiry)
+        #expect(ExpirySchedule.normalized([-1, 0, 24, 24, 1, 721]) == [24, 1])
+        var memory = ResetReminderMemory()
+        let first = memory.reminders(for: [card], now: expiry.addingTimeInterval(-24 * Self.hour), resetCardHours: [24, 2])
+        #expect(first.map(\.stage) == [24 * Self.hour])
+        let next = memory.nextCheck(for: [card], now: expiry.addingTimeInterval(-23 * Self.hour), resetCardHours: [2])
+        #expect(next == expiry.addingTimeInterval(-2 * Self.hour))
+        let final = memory.reminders(for: [card], now: expiry.addingTimeInterval(-2 * Self.hour), resetCardHours: [2])
+        #expect(final.map(\.stage) == [2 * Self.hour])
+        let repeated = memory.reminders(for: [card], now: expiry.addingTimeInterval(-Self.hour), resetCardHours: [2])
+        #expect(repeated.isEmpty)
+    }
+
 }

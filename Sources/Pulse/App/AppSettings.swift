@@ -1063,7 +1063,15 @@ final class AppSettings {
         didSet { alertsBeforeCreditExpiryChanged(from: oldValue) }
     }
 
-    var resetCardExpiryLead: ExpiryLead = .legacy {
+    var resetCardReminderHours: [Int] = [] {
+        didSet { defaults.set(resetCardReminderHours, forKey: Key.resetCardReminderHours) }
+    }
+
+    var usageCreditReminderHours: [Int] = [] {
+        didSet { defaults.set(usageCreditReminderHours, forKey: Key.usageCreditReminderHours) }
+    }
+
+    var resetCardExpiryLead: ExpiryLead = .oneDay {
         didSet { defaults.set(resetCardExpiryLead.rawValue, forKey: Key.resetCardExpiryLead) }
     }
 
@@ -1071,7 +1079,7 @@ final class AppSettings {
         didSet { defaults.set(alertsBeforeUsageCreditExpiry, forKey: Key.alertsBeforeUsageCreditExpiry) }
     }
 
-    var usageCreditExpiryLead: ExpiryLead = .oneWeek {
+    var usageCreditExpiryLead: ExpiryLead = .oneDay {
         didSet { defaults.set(usageCreditExpiryLead.rawValue, forKey: Key.usageCreditExpiryLead) }
     }
 

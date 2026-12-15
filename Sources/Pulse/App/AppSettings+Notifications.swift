@@ -37,6 +37,8 @@ extension AppSettings.Key {
     static let exhaustionNotifyBeforeReset = "settings.exhaustionNotifyBeforeReset"
     static let alertsBeforeWeeklyReset = "settings.alertsBeforeWeeklyReset"
     static let alertsBeforeCreditExpiry = "settings.alertsBeforeCreditExpiry"
+    static let resetCardReminderHours = "settings.resetCardReminderHours"
+    static let usageCreditReminderHours = "settings.usageCreditReminderHours"
     static let resetCardExpiryLead = "settings.resetCardExpiryLead"
     static let alertsBeforeUsageCreditExpiry = "settings.alertsBeforeUsageCreditExpiry"
     static let usageCreditExpiryLead = "settings.usageCreditExpiryLead"
@@ -326,11 +328,13 @@ extension AppSettings {
         }
         alertsBeforeWeeklyReset = defaults.bool(forKey: Key.alertsBeforeWeeklyReset)
         alertsBeforeCreditExpiry = defaults.bool(forKey: Key.alertsBeforeCreditExpiry)
+        resetCardReminderHours = ExpirySchedule.normalized(defaults.array(forKey: Key.resetCardReminderHours) as? [Int] ?? [])
+        usageCreditReminderHours = ExpirySchedule.normalized(defaults.array(forKey: Key.usageCreditReminderHours) as? [Int] ?? [])
         resetCardExpiryLead = (defaults.object(forKey: Key.resetCardExpiryLead) as? Int)
-            .flatMap(ExpiryLead.init(rawValue:)) ?? .legacy
+            .flatMap(ExpiryLead.init(rawValue:)).flatMap { $0 == .legacy ? nil : $0 } ?? .oneDay
         alertsBeforeUsageCreditExpiry = defaults.bool(forKey: Key.alertsBeforeUsageCreditExpiry)
         usageCreditExpiryLead = (defaults.object(forKey: Key.usageCreditExpiryLead) as? Int)
-            .flatMap(ExpiryLead.init(rawValue:)).flatMap { $0 == .legacy ? nil : $0 } ?? .oneWeek
+            .flatMap(ExpiryLead.init(rawValue:)).flatMap { $0 == .legacy ? nil : $0 } ?? .oneDay
         if let data = defaults.data(forKey: Key.expiryEscalation),
            let stored = try? JSONDecoder().decode(ExpiryEscalationSettings.self, from: data) {
             expiryEscalation = stored

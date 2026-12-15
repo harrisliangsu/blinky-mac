@@ -1297,11 +1297,15 @@ final class UsageAlerts {
         if allowNotice {
             let before = reminders
             let due = reminders.reminders(for: deadlines, now: now, resetCards: settings.resetCardExpiryLead,
-                                          usageCredits: settings.usageCreditExpiryLead)
+                                          usageCredits: settings.usageCreditExpiryLead,
+                                              resetCardHours: settings.resetCardReminderHours,
+                                              usageCreditHours: settings.usageCreditReminderHours)
             if reminders != before { Self.persist(reminders, to: reminderFile) }
             if Self.isSupported { post(due, now: now) }
             if let next = reminders.nextCheck(for: deadlines, now: now, resetCards: settings.resetCardExpiryLead,
-                                              usageCredits: settings.usageCreditExpiryLead) { checks.append(next) }
+                                              usageCredits: settings.usageCreditExpiryLead,
+                                              resetCardHours: settings.resetCardReminderHours,
+                                              usageCreditHours: settings.usageCreditReminderHours) { checks.append(next) }
         }
         if Self.isSupported, escalation.popup || escalation.automatic {
             checks += considerExpiryEscalation(deadlines.filter(\.isExpiry), now: now, allowNotice: allowNotice)
