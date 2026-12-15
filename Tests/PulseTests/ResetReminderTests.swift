@@ -362,16 +362,21 @@ extension ResetReminderTests {
         defer { cleanup() }
         let settings = AppSettings(defaults: defaults)
         #expect(!settings.alertsBeforeUsageCreditExpiry)
-        #expect(settings.resetCardExpiryLead == .legacy)
+        #expect(settings.resetCardExpiryLead == .oneDay)
+        #expect(settings.usageCreditExpiryLead == .oneDay)
         let batch = LocalCreditExpiry(expiresAt: Self.now.addingTimeInterval(Self.day))
         settings.localCreditExpiries = [batch]
         settings.resetCardExpiryLead = .threeDays
         settings.usageCreditExpiryLead = .twoWeeks
+        settings.resetCardReminderHours = [72, 2]
+        settings.usageCreditReminderHours = [12]
         settings.alertsBeforeUsageCreditExpiry = true
         let restored = AppSettings.restoredSettings(from: defaults, detected: [], scan: ExtensionCatalog.Scan())
         #expect(restored.localCreditExpiries == [batch])
         #expect(restored.resetCardExpiryLead == .threeDays)
         #expect(restored.usageCreditExpiryLead == .twoWeeks)
+        #expect(restored.resetCardReminderHours == [72, 2])
+        #expect(restored.usageCreditReminderHours == [12])
         #expect(restored.alertsBeforeUsageCreditExpiry)
     }
 }
