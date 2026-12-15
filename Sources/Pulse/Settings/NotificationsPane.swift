@@ -5,31 +5,12 @@ struct NotificationsPane: View {
     let store: UsageStore
     let settings: AppSettings
     let alerts: UsageAlerts
-    let navigation: SettingsNavigation
 
     /// What the last test came to, said in the row until the pane closes.
     @State private var testOutcome: UsageAlerts.TestOutcome?
     @State private var isSendingTest = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            switch navigation.pane {
-            case .notificationExpiry:
-                detailHeading(.notificationExpiry)
-                SettingsGroup {
-                    ExpiryNotificationsGroup(store: store, settings: settings, alerts: alerts)
-                }
-                ExpiryEscalationControls(settings: settings, alerts: alerts)
-            case .notificationReset:
-                detailHeading(.notificationReset)
-                resetDetails
-            default:
-                overview
-            }
-        }
-    }
-
-    private var overview: some View {
         VStack(alignment: .leading, spacing: 22) {
             SettingsGroup(String.localized("Limit reminders")) {
                 SettingsRow(
@@ -139,10 +120,17 @@ struct NotificationsPane: View {
                 }
             }
 
-            SettingsGroup {
-                detailLink(.notificationReset)
-                SettingsRowDivider()
-                detailLink(.notificationExpiry)
+            SettingsGroup(String.localized("Usage limits")) {
+                NotificationDisclosure(
+                    String.localized("Quota reset reminders"),
+                    symbol: "arrow.clockwise"
+                ) {
+                    resetDetails
+                }
+            }
+
+            SettingsGroup(String.localized("Resource expiry reminders")) {
+                ExpiryNotificationsGroup(store: store, settings: settings, alerts: alerts)
             }
 
             SettingsGroup(String.localized("Monthly recap")) {
@@ -231,139 +219,121 @@ struct NotificationsPane: View {
         }
     }
 
+    @ViewBuilder
     private var resetDetails: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            SettingsGroup {
-                SettingsRow(
-                    String.localized("Before a weekly limit resets"),
-                    subtitle: String.localized("1 day and 1 hour before, if some of it is left. Codex only for now."),
-                    symbol: "hourglass"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.alertsBeforeWeeklyReset },
-                        set: {
-                            settings.alertsBeforeWeeklyReset = $0
-                            // The readings already in hand; nothing is fetched.
-                            Task {
-                                _ = await alerts.requestAuthorizationIfNeeded()
-                                alerts.considerReminders()
-                            }
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .disabled(!UsageAlerts.isSupported)
-                }
-
-            }
-            SettingsGroup(String.localized("Reset reminders")) {
-                SettingsRow(
-                    String.localized("Predicted reset"),
-                    subtitle: predictedReminderSubtitle,
-                    symbol: "clock.arrow.circlepath"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.remindsBeforePredictedReset },
-                        set: { enabled in
-                            settings.remindsBeforePredictedReset = enabled
-                            commitAdvanceReminders()
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .disabled(!UsageAlerts.isSupported)
-                }
-
-                if SettingsChildRows.showsPredictedLead(settings.remindsBeforePredictedReset) {
-                    SettingsRowDivider()
-
-                    SettingsRow(
-                        String.localized("How early"),
-                        subtitle: String.localized("Hours before the predicted time."),
-                        symbol: "hourglass",
-                        nested: true
-                    ) {
-                        Picker("", selection: Binding(
-                            get: { settings.predictedResetLead },
-                            set: { lead in
-                                settings.predictedResetLead = lead
-                                commitAdvanceReminders()
-                            }
-                        )) {
-                            ForEach(ResetLead.allCases) { lead in
-                                Text(lead.title).tag(lead)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
-                        .disabled(!UsageAlerts.isSupported)
+        SettingsRow(
+            String.localized("Before a weekly limit resets"),
+            subtitle: String.localized("1 day and 1 hour before, if some of it is left. Codex only for now."),
+            symbol: "hourglass",
+            nested: true
+        ) {
+            Toggle("", isOn: Binding(
+                get: { settings.alertsBeforeWeeklyReset },
+                set: {
+                    settings.alertsBeforeWeeklyReset = $0
+                    // The readings already in hand; nothing is fetched.
+                    Task {
+                        _ = await alerts.requestAuthorizationIfNeeded()
+                        alerts.considerReminders()
                     }
                 }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .disabled(!UsageAlerts.isSupported)
+        }
 
-                SettingsRowDivider()
+        SettingsRowDivider()
 
-                SettingsRow(
-                    String.localized("Regular resets"),
-                    subtitle: String.localized("Before each window's own reset, skipping any window shorter than the lead."),
-                    symbol: "arrow.clockwise"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.remindsBeforeRegularReset },
-                        set: { enabled in
-                            settings.remindsBeforeRegularReset = enabled
-                            commitAdvanceReminders()
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .disabled(!UsageAlerts.isSupported)
+        SettingsRow(
+            String.localized("Predicted reset"),
+            subtitle: predictedReminderSubtitle,
+            symbol: "clock.arrow.circlepath",
+            nested: true
+        ) {
+            Toggle("", isOn: Binding(
+                get: { settings.remindsBeforePredictedReset },
+                set: { enabled in
+                    settings.remindsBeforePredictedReset = enabled
+                    commitAdvanceReminders()
                 }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .disabled(!UsageAlerts.isSupported)
+        }
 
-                if SettingsChildRows.showsRegularLead(settings.remindsBeforeRegularReset) {
-                    SettingsRowDivider()
+        if SettingsChildRows.showsPredictedLead(settings.remindsBeforePredictedReset) {
+            SettingsRowDivider()
 
-                    SettingsRow(
-                        String.localized("How early"),
-                        subtitle: String.localized("Hours before that reset."),
-                        symbol: "hourglass",
-                        nested: true
-                    ) {
-                        Picker("", selection: Binding(
-                            get: { settings.regularResetLead },
-                            set: { lead in
-                                settings.regularResetLead = lead
-                                commitAdvanceReminders()
-                            }
-                        )) {
-                            ForEach(ResetLead.allCases) { lead in
-                                Text(lead.title).tag(lead)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
-                        .disabled(!UsageAlerts.isSupported)
+            SettingsRow(
+                String.localized("How early"),
+                subtitle: String.localized("Hours before the predicted time."),
+                symbol: "hourglass",
+                nested: true
+            ) {
+                Picker("", selection: Binding(
+                    get: { settings.predictedResetLead },
+                    set: { lead in
+                        settings.predictedResetLead = lead
+                        commitAdvanceReminders()
+                    }
+                )) {
+                    ForEach(ResetLead.allCases) { lead in
+                        Text(lead.title).tag(lead)
                     }
                 }
+                .labelsHidden()
+                .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
+                .disabled(!UsageAlerts.isSupported)
             }
         }
-    }
 
-    private func detailHeading(_ pane: SettingsPane) -> some View {
-        ProviderDetailHeading(title: pane.title, back: { navigation.open(.notifications) })
-    }
+        SettingsRowDivider()
 
-    private func detailLink(_ pane: SettingsPane) -> some View {
-        Button {
-            navigation.open(pane)
-        } label: {
-            SettingsRow(pane.title, symbol: pane.symbol) {
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
+        SettingsRow(
+            String.localized("Regular resets"),
+            subtitle: String.localized("Before each window's own reset, skipping any window shorter than the lead."),
+            symbol: "arrow.clockwise",
+            nested: true
+        ) {
+            Toggle("", isOn: Binding(
+                get: { settings.remindsBeforeRegularReset },
+                set: { enabled in
+                    settings.remindsBeforeRegularReset = enabled
+                    commitAdvanceReminders()
+                }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .disabled(!UsageAlerts.isSupported)
         }
-        .buttonStyle(.plain)
+
+        if SettingsChildRows.showsRegularLead(settings.remindsBeforeRegularReset) {
+            SettingsRowDivider()
+
+            SettingsRow(
+                String.localized("How early"),
+                subtitle: String.localized("Hours before that reset."),
+                symbol: "hourglass",
+                nested: true
+            ) {
+                Picker("", selection: Binding(
+                    get: { settings.regularResetLead },
+                    set: { lead in
+                        settings.regularResetLead = lead
+                        commitAdvanceReminders()
+                    }
+                )) {
+                    ForEach(ResetLead.allCases) { lead in
+                        Text(lead.title).tag(lead)
+                    }
+                }
+                .labelsHidden()
+                .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
+                .disabled(!UsageAlerts.isSupported)
+            }
+        }
     }
 
     /// Remaining-time notices. Greyed out where there is no app bundle to post from.
@@ -589,5 +559,43 @@ struct ExhaustionHoursStepper: View {
         .fixedSize()
         .accessibilityValue(shown)
         .disabled(!enabled)
+    }
+}
+
+/// An inline settings submenu. Its disclosure state is local to this row:
+/// opening it never changes the current pane, scroll container or history.
+struct NotificationDisclosure<Content: View>: View {
+    let title: String
+    let symbol: String
+    private let content: () -> Content
+    @State private var isExpanded = false
+
+    init(_ title: String, symbol: String, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.symbol = symbol
+        self.content = content
+    }
+
+    var body: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                isExpanded.toggle()
+            }
+        } label: {
+            SettingsRow(title, symbol: symbol) {
+                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(isExpanded ? String.localized("Expanded") : String.localized("Collapsed"))
+
+        if isExpanded {
+            SettingsRowDivider()
+            content()
+        }
     }
 }

@@ -1769,3 +1769,12 @@
 "Time unit" = "시간 단위";
 
 "Add time" = "시간 추가";
+
+/* Inline notification submenus */
+"Usage limits" = "사용량 한도";
+"Quota reset reminders" = "한도 초기화 알림";
+"Resource expiry reminders" = "만료 알림";
+"Reset card expiry" = "초기화 카드 만료";
+"Credits expiry" = "크레딧 만료";
+"Reset card and Credits pop-ups" = "초기화 카드 및 크레딧 팝업";
+"Remind before expiry" = "만료 전 알림";

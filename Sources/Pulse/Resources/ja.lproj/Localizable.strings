@@ -1769,3 +1769,12 @@
 "Time unit" = "時間の単位";
 
 "Add time" = "時間を追加";
+
+/* Inline notification submenus */
+"Usage limits" = "利用上限";
+"Quota reset reminders" = "利用上限リセット通知";
+"Resource expiry reminders" = "有効期限の通知";
+"Reset card expiry" = "リセット券の有効期限";
+"Credits expiry" = "クレジットの有効期限";
+"Reset card and Credits pop-ups" = "リセット券とクレジットのポップアップ";
+"Remind before expiry" = "期限前に通知";

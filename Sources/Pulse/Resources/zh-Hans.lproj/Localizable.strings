@@ -1767,3 +1767,12 @@
 "Time unit" = "时间单位";
 
 "Add time" = "添加时间";
+
+/* Inline notification submenus */
+"Usage limits" = "用量限额";
+"Quota reset reminders" = "限额重置提醒";
+"Resource expiry reminders" = "资源到期提醒";
+"Reset card expiry" = "重置卡到期";
+"Credits expiry" = "Credits 到期";
+"Reset card and Credits pop-ups" = "重置卡与 Credits 弹窗";
+"Remind before expiry" = "到期前提醒";

@@ -10,6 +10,10 @@ of the GitHub Release page. The Chinese half lives in
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.5.58
+
+- **Notification submenus expand in place.** Quota reset reminders have their own submenu. Reset card expiry and Credits expiry have clearly named controls under Resource expiry reminders. Existing reminder settings are unchanged. [#143](https://github.com/harrisliangsu/blinky-mac/pull/143)
+
 ## 1.5.57
 
 - **Notification submenus and custom expiry schedules.** Reset cards, usage credits, foreground popups and optional automatic card use now live in Expiry reminders, separate from quota resets. Enter a number and choose hours or days for each reminder. New schedules default to one day; saved custom schedules are retained. [#141](https://github.com/harrisliangsu/blinky-mac/pull/141)

@@ -106,8 +106,6 @@ enum SettingsPaneBookmark {
         case .placement: "placement"
         case .general: "general"
         case .notifications: "notifications"
-        case .notificationExpiry: "notificationExpiry"
-        case .notificationReset: "notificationReset"
         case .network: "network"
         case .experimental: "experimental"
         case .spend: "spend"
@@ -125,9 +123,8 @@ enum SettingsPaneBookmark {
         case "usageCard": return .usageCard
         case "placement": return .placement
         case "general": return .general
-        case "notifications": return .notifications
-        case "notificationExpiry": return .notificationExpiry
-        case "notificationReset": return .notificationReset
+        // Migrate bookmarks written by the 1.5.57 detail panes.
+        case "notifications", "notificationExpiry", "notificationReset": return .notifications
         case "network": return .network
         case "experimental": return .experimental
         case "spend": return .spend

@@ -24,8 +24,6 @@ enum SettingsPane: Hashable {
     /// Pulse as an app: launch, menu bar, shortcuts, language.
     case general
     case notifications
-    case notificationExpiry
-    case notificationReset
     case network
     /// Features still being tuned, off until switched on.
     case experimental
@@ -64,8 +62,6 @@ enum SettingsPane: Hashable {
     static func sidebarRow(for pane: SettingsPane, listed: [SettingsPane]) -> SettingsPane {
         if listed.contains(pane) { return pane }
         switch pane {
-        case .notificationExpiry, .notificationReset:
-            return listed.contains(.notifications) ? .notifications : pane
         case .account(let account) where account.provider == .pulseExtension:
             return listed.contains(.extensions) ? .extensions : pane
         case .account:
@@ -82,8 +78,6 @@ enum SettingsPane: Hashable {
         case .placement: .localized("Position and behavior")
         case .general: .localized("General")
         case .notifications: .localized("Notifications")
-        case .notificationExpiry: .localized("Expiry reminders")
-        case .notificationReset: .localized("Reset reminders")
         case .network: .localized("Network and refresh")
         case .experimental: .localized("Experimental")
         // Not "Usage history", which is what a provider's own card is called.
@@ -108,8 +102,6 @@ enum SettingsPane: Hashable {
         case .placement: "rectangle.righthalf.inset.filled"
         case .general: "slider.horizontal.3"
         case .notifications: "bell"
-        case .notificationExpiry: "calendar.badge.clock"
-        case .notificationReset: "arrow.clockwise"
         case .network: "network"
         case .experimental: "flask"
         case .spend: "chart.bar"
@@ -156,8 +148,9 @@ enum SettingsPane: Hashable {
              .localized("Will not last until the reset"), .localized("Add a stage"),
              .localized("Service status"), .localized("When a reading stops arriving"),
              .localized("When it is down"),
-             .localized("Before a weekly limit resets"), .localized("Before a limit reset credit expires"),
-             .localized("Expiry reminders"), .localized("Before usage credits expire"),
+             .localized("Before a weekly limit resets"), .localized("Quota reset reminders"),
+             .localized("Resource expiry reminders"), .localized("Reset card expiry"),
+             .localized("Credits expiry"), .localized("Reset card and Credits pop-ups"),
              .localized("Bring a reminder to the front"), .localized("Automatically use a Codex reset card"),
              .localized("Monthly recap"), .localized("When it is ready"),
              .localized("How early"), .localized("Reset reminders"), .localized("Predicted reset"),
@@ -175,7 +168,7 @@ enum SettingsPane: Hashable {
         case .providers:
             [.localized("Enabled"), .localized("Subscriptions"), .localized("API and pay-as-you-go"),
              .localized("Alphabetical"), .localized("Panel order")]
-        case .account, .spend, .about, .integrations, .notificationExpiry, .notificationReset:
+        case .account, .spend, .about, .integrations:
             []
         }
     }
