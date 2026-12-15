@@ -1,5 +1,6 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
+import CryptoKit
 
 /// Codex's account-level history: how many tokens went through, day by day,
 /// plus the one-off credits that reset a rate limit early.
@@ -304,6 +305,55 @@ struct CodexAccountUsageService: Sendable {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return .unreported
         }
+        return Self.consumeOutcome(in: object)
+    }
+
+    /// Rescue paths never omit the card ID. Require a fresh, exact match and
+    /// an affirmative available state, not the more permissive display rule.
+    static func confirmsAvailableCredit(_ id: String, expiry: Date, in limits: [String: Any], now: Date) -> Bool {
+        guard !id.isEmpty, expiry > now, let block = creditBlock(in: limits),
+              let rows = creditRows(field(block["credits"])) else { return false }
+        return rows.contains { row in
+            creditIdentifier(row) == id && Self.expiry(of: row) == expiry
+                && (row["status"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "available"
+        }
+    }
+
+    static func expiryRedemptionKey(id: String, expiry: Date) -> String {
+        var bytes = Array(SHA256.hash(data: Data("Blinky.expiry|\(id)|\(expiry.timeIntervalSince1970)".utf8)).prefix(16))
+        bytes[6] = (bytes[6] & 0x0f) | 0x50
+        bytes[8] = (bytes[8] & 0x3f) | 0x80
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15])).uuidString
+    }
+
+    @MainActor
+    func consumeExpiringCredit(
+        id: String, expiry: Date, mayConsume: @MainActor () -> Bool
+    ) async -> ConsumeOutcome {
+        await Self.consumeExpiringCredit(
+            id: id, expiry: expiry, now: { Date() },
+            read: { try await server.rateLimits() },
+            mayConsume: mayConsume,
+            write: { key, creditID in
+                try await server.consumeResetCredit(idempotencyKey: key, creditID: creditID)
+            }
+        )
+    }
+
+    @MainActor
+    static func consumeExpiringCredit(
+        id: String, expiry: Date, now: @MainActor () -> Date,
+        read: @MainActor () async throws -> Data, mayConsume: @MainActor () -> Bool,
+        write: @MainActor (String, String) async throws -> Data
+    ) async -> ConsumeOutcome {
+        guard let limits = try? await read(),
+              let root = try? JSONSerialization.jsonObject(with: limits) as? [String: Any],
+              Self.confirmsAvailableCredit(id, expiry: expiry, in: root, now: now())
+        else { return .unreported }
+        guard mayConsume() else { return .unreported }
+        guard let data = try? await write(Self.expiryRedemptionKey(id: id, expiry: expiry), id),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return .unreported }
         return Self.consumeOutcome(in: object)
     }
 

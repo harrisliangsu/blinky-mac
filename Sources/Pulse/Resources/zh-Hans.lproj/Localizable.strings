@@ -1719,3 +1719,41 @@
 "Prices you set" = "你设置的价格";
 "Restore every default" = "全部恢复默认";
 "Restore all" = "全部恢复";
+
+/* Expiry reminders */
+"Remind me before an unused reset card expires." = "未使用的重置卡即将到期时提醒。";
+"Before usage credits expire" = "Credits 到期提醒";
+"Uses reported expiry dates and any ChatGPT dates you add." = "使用服务商提供的到期日期，以及手动添加的 ChatGPT 到期日期。";
+"ChatGPT credit expiry dates" = "ChatGPT Credits 到期日期";
+"Enter a date for each credit batch. Remove it once those credits are used." = "为每批 Credits 填入到期日期，用完后移除。";
+"Edit dates" = "编辑日期";
+"Expiry date" = "到期日期";
+"Remove date" = "移除日期";
+"Add date" = "添加日期";
+"1 day and 1 hour" = "分别提前 1 天和 1 小时";
+"12 hours" = "12 小时";
+"3 days" = "3 天";
+"14 days" = "14 天";
+"30 days" = "30 天";
+"Your saved credit expiry is in %@, at %@." = "你记录的 Credits 到期还剩 %@，到期时间为 %@。";
+"Urgent expiry reminders" = "临近到期时";
+"Bring a reminder to the front" = "弹窗提醒";
+"Only on weekdays during the hours below." = "仅在下方设置的工作日时段内弹出。";
+"Working hours" = "工作时段";
+"Automatically use a Codex reset card" = "自动使用 Codex 重置卡";
+"Only an available, expiring card. Never buys a reset or spends usage credits." = "仅使用即将到期且仍可用的卡。不购买重置，也不消耗普通 Credits。";
+"Allow automatic use of expiring reset cards?" = "允许自动使用即将到期的重置卡？";
+"Enable" = "开启";
+"This can run outside working hours while Blinky is open. Using a card cannot be undone." = "Blinky 运行时，非工作时段也可能自动使用。使用后不能撤销。";
+"Start hour" = "开始时间";
+"End hour" = "结束时间";
+"10 minutes" = "10 分钟";
+"30 minutes" = "30 分钟";
+"Expiry reminder" = "到期提醒";
+"Dismiss" = "关闭";
+"Use reset card" = "使用重置卡";
+"A Codex reset card expires in %@, at %@." = "一张 Codex 重置卡将在 %@ 后到期，到期时间为 %@。";
+"Usage credits expire in %@, at %@." = "一批 Credits 将在 %@ 后到期，到期时间为 %@。";
+"Automatic reset card use" = "自动使用重置卡";
+
+"No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "未发送重置请求。请到 Codex → 设置 → 使用量与账单 → 使用上限重置 → 可用，手动查看。";

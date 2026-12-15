@@ -144,29 +144,10 @@ struct NotificationsPane: View {
 
                 SettingsRowDivider()
 
-                SettingsRow(
-                    String.localized("Before a limit reset credit expires"),
-                    subtitle: String.localized("Codex: 1 day and 1 hour before each one expires. While this is on, Blinky reads them on every Codex refresh."),
-                    symbol: "arrow.counterclockwise.circle"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.alertsBeforeCreditExpiry },
-                        set: {
-                            settings.alertsBeforeCreditExpiry = $0
-                            // The credits are read for this even with the
-                            // card's row off, so the first read starts here.
-                            Task {
-                                _ = await alerts.requestAuthorizationIfNeeded()
-                                store.refreshCodexResetCredits()
-                                alerts.considerReminders()
-                            }
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .disabled(!UsageAlerts.isSupported)
-                }
+                ExpiryNotificationsGroup(store: store, settings: settings, alerts: alerts)
             }
+
+            ExpiryEscalationControls(settings: settings, alerts: alerts)
 
             SettingsGroup(String.localized("Monthly recap")) {
                 SettingsRow(

@@ -9,6 +9,7 @@ struct ResetDeadline: Equatable, Sendable {
         /// The window as last read, for its name and what is left of it.
         case weeklyReset(UsageWindow)
         case creditExpiry(id: String)
+        case usageCreditExpiry(id: String, label: String?)
     }
 
     let account: AccountKey
@@ -16,13 +17,47 @@ struct ResetDeadline: Equatable, Sendable {
     /// When the window resets or the credit lapses, as the provider stated it.
     let at: Date
 
+    func stages(resetCards: ExpiryLead, usageCredits: ExpiryLead) -> [TimeInterval] {
+        switch subject {
+        case .weeklyReset: ResetReminderRule.stages
+        case .creditExpiry: resetCards.stages
+        case .usageCreditExpiry: usageCredits.stages
+        }
+    }
+
     /// What the memory files it under: one account, one limit or one credit.
     var key: String {
         switch subject {
         case .weeklyReset(let window): "weekly|\(account.id)|\(window.id)"
         case .creditExpiry(let id): "credit|\(account.id)|\(id)"
+        case .usageCreditExpiry(let id, _): "usage-credit|\(account.id)|\(id)"
         }
     }
+}
+
+/// An interval before expiry, independent of the weekly reset schedule.
+enum ExpiryLead: Int, CaseIterable, Identifiable, Codable, Sendable {
+    case legacy = 0
+    case oneHour = 1
+    case twelveHours = 12
+    case oneDay = 24
+    case threeDays = 72
+    case oneWeek = 168
+    case twoWeeks = 336
+    case thirtyDays = 720
+
+    var id: Int { rawValue }
+
+    var stages: [TimeInterval] {
+        self == .legacy ? ResetReminderRule.stages : [TimeInterval(rawValue) * 3_600]
+    }
+}
+
+/// ChatGPT reports a usage-credit balance but not its batch deadlines in
+/// Blinky's current sources. These local dates are explicitly entered by the reader.
+struct LocalCreditExpiry: Codable, Sendable, Equatable, Identifiable {
+    var id: UUID = UUID()
+    var expiresAt: Date
 }
 
 /// One reminder due now: the deadline and the stage (`ResetReminderRule.stages`)
@@ -91,6 +126,31 @@ enum ResetReminderRule {
         switch reason {
         case .signInRequired, .signedOut, .notSignedIn, .noLimitsReported, .noPlan: true
         default: false
+        }
+    }
+
+    /// Provider-reported expiry only: a refill or a balance string is not a deadline.
+    static func usageCreditDeadlines(in reading: ProviderUsage, now: Date) -> [ResetDeadline] {
+        guard case .live = reading.state, reading.observedAt != nil,
+              let current = reading.current(at: now) else { return [] }
+        return current.windows.compactMap { window in
+            switch window.kind {
+            case .balance, .topUp, .credits, .sharedCredits, .planCredits, .dedicatedCredits, .rewardCredits:
+                guard !window.isSpent, let expiry = window.nextExpiry,
+                      expiry.amount.isFinite, expiry.amount > 0, expiry.at > now else { return nil }
+                return ResetDeadline(account: reading.account,
+                                     subject: .usageCreditExpiry(id: window.id, label: window.name),
+                                     at: expiry.at)
+            default: return nil
+            }
+        }
+    }
+
+    static func localCreditDeadlines(_ entries: [LocalCreditExpiry], now: Date) -> [ResetDeadline] {
+        entries.filter { $0.expiresAt > now }.map {
+            ResetDeadline(account: AccountKey(.codex),
+                          subject: .usageCreditExpiry(id: "local|\($0.id.uuidString)", label: nil),
+                          at: $0.expiresAt)
         }
     }
 
@@ -183,7 +243,10 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
     /// 1-day one is counted as said, so it cannot follow it. A deadline already
     /// past says nothing, and what was said about past ones is forgotten.
     /// Pure apart from `self`.
-    mutating func reminders(for deadlines: [ResetDeadline], now: Date) -> [ResetReminder] {
+    mutating func reminders(
+        for deadlines: [ResetDeadline], now: Date,
+        resetCards: ExpiryLead = .legacy, usageCredits: ExpiryLead = .oneWeek
+    ) -> [ResetReminder] {
         said = said.filter { $0.value.at > now }
         var due: [ResetReminder] = []
         for deadline in deadlines where deadline.at > now {
@@ -194,11 +257,12 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
                 record = Said(at: deadline.at, stages: [])
             }
             guard var record else { continue }
+            let stages = deadline.stages(resetCards: resetCards, usageCredits: usageCredits)
             let left = deadline.at.timeIntervalSince(now)
-            if let stage = ResetReminderRule.stages.filter({ left <= $0 }).min(),
-               !record.stages.contains(Int(stage)) {
+            if let stage = stages.filter({ left <= $0 }).min(),
+               Self.isUnsaid(stage, in: stages, after: record.stages) {
                 due.append(ResetReminder(deadline: deadline, stage: stage))
-                let reached = ResetReminderRule.stages.filter { $0 >= stage }.map { Int($0) }
+                let reached = stages.filter { $0 >= stage }.map { Int($0) }
                 record.stages = Array(Set(record.stages).union(reached)).sorted(by: >)
             }
             said[deadline.key] = record
@@ -208,15 +272,25 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
 
     /// The next moment a stage falls due among `deadlines`, if any: what the
     /// reminder clock sleeps until.
-    func nextCheck(for deadlines: [ResetDeadline], now: Date) -> Date? {
+    func nextCheck(
+        for deadlines: [ResetDeadline], now: Date,
+        resetCards: ExpiryLead = .legacy, usageCredits: ExpiryLead = .oneWeek
+    ) -> Date? {
         deadlines.flatMap { deadline -> [Date] in
             let record = said[deadline.key].flatMap {
                 abs($0.at.timeIntervalSince(deadline.at)) <= Self.sameDeadline ? $0 : nil
             }
-            return ResetReminderRule.stages
-                .filter { !(record?.stages.contains(Int($0)) ?? false) }
+            return deadline.stages(resetCards: resetCards, usageCredits: usageCredits)
+                .filter { stage in Self.isUnsaid(stage, in: deadline.stages(resetCards: resetCards, usageCredits: usageCredits),
+                                  after: record?.stages ?? []) }
                 .map { deadline.at.addingTimeInterval(-$0) }
                 .filter { $0 > now }
         }.min()
     }
+    private static func isUnsaid(_ stage: TimeInterval, in stages: [TimeInterval], after said: [Int]) -> Bool {
+        if stages.count == 1 { return said.isEmpty }
+        let allowed = Set(stages.map { Int($0) })
+        return said.allSatisfy { allowed.contains($0) && $0 > Int(stage) }
+    }
+
 }

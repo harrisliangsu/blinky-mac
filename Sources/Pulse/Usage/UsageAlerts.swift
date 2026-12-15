@@ -817,8 +817,25 @@ final class UsageAlerts {
     /// The last live reading of each account whose weekly limit is reminded
     /// about, kept in memory only: the first refresh after launch fills it.
     private var weeklyReadings: [String: ProviderUsage] = [:]
+    private var expiryReadings: [String: ProviderUsage] = [:]
     /// The last answer about Codex's reset credits, and when it came.
     private var heldCredits = HeldResetCredits()
+    typealias ExpiryRedeemer = @MainActor (String, Date, @MainActor () -> Bool) async -> ResetCardRedeemReport
+    var redeemExpiryCard: ExpiryRedeemer?
+    private var expiryPopup = ExpiryPopup()
+    private var expiryScreenReady = true
+    private var popupDeadline: ResetDeadline?
+    private var redeemingExpiry = false
+    private var nextAutomaticPreflight: Date = .distantPast
+    private var expiryBook: ExpiryEscalationBook?
+    private static let expiryBookKey = "state.expiryEscalationBook"
+
+    func setExpiryScreenReady(_ ready: Bool) {
+        expiryScreenReady = ready
+        if !ready { expiryPopup.hide() }
+        considerReminders()
+    }
+
     private let memoryFile: URL
     private let advanceFile: URL
     private var advance = AdvanceReminderBook()
@@ -1205,9 +1222,24 @@ final class UsageAlerts {
     /// the account is signed out, or has no plan, drops it. True when the
     /// account is one the reminder is about.
     private func holdForReminders(_ reading: ProviderUsage, raw: ProviderUsage, as account: AccountKey) -> Bool {
-        guard ResetReminderRule.weeklyProviders.contains(account.provider) else { return false }
-        weeklyReadings[account.id] = ResetReminderRule.heldWeekly(weeklyReadings[account.id], after: reading, raw: raw)
-        return true
+        let weekly = ResetReminderRule.weeklyProviders.contains(account.provider)
+        if weekly {
+            weeklyReadings[account.id] = ResetReminderRule.heldWeekly(weeklyReadings[account.id], after: reading, raw: raw)
+            if account == AccountKey(.codex), case .unavailable(let reason) = raw.state {
+                switch reason {
+                case .signInRequired, .signedOut, .notSignedIn:
+                    heldCredits.record([], for: account, at: Date())
+                default: break
+                }
+            }
+        }
+        let hadExpiry = expiryReadings[account.id] != nil
+        if case .live = raw.state {
+            expiryReadings[account.id] = raw.windows.contains { $0.nextExpiry != nil } ? raw : nil
+        } else if case .unavailable(let reason) = raw.state, ResetReminderRule.dropsHeldWeekly(reason) {
+            expiryReadings[account.id] = nil
+        }
+        return weekly || (settings.alertsBeforeUsageCreditExpiry && (hadExpiry || expiryReadings[account.id] != nil))
     }
 
     /// Codex's reset credits as `UsageStore.refreshCodexResetCredits` last
@@ -1235,8 +1267,15 @@ final class UsageAlerts {
         let weekly = settings.alertsBeforeWeeklyReset
         let credits = settings.alertsBeforeCreditExpiry
         heldCredits.reminder(isOn: credits, at: now)
-        guard weekly || credits, authorizationRequest == nil,
-              !Self.isSupported || authorization != .notDetermined else { return }
+        let usageCredits = settings.alertsBeforeUsageCreditExpiry
+        let escalation = settings.expiryEscalation
+        if !escalation.popup || (!credits && !usageCredits) {
+            expiryPopup.hide()
+            popupDeadline = nil
+        }
+        guard weekly || credits || usageCredits else { return }
+        let allowNotice = !Self.isSupported || (authorizationRequest == nil
+            && (authorization == .authorized || authorization == .provisional))
 
         let shown = Set(settings.shownAccounts.map(\.id))
         var deadlines: [ResetDeadline] = []
@@ -1246,21 +1285,168 @@ final class UsageAlerts {
                 .compactMap { ResetReminderRule.weeklyDeadline(in: $0.value, now: now) }
         }
         if credits { deadlines += heldCredits.deadlines(shown: shown, now: now) }
+        if usageCredits {
+            deadlines += expiryReadings.filter { shown.contains($0.key) }.values.flatMap {
+                ResetReminderRule.usageCreditDeadlines(in: $0, now: now)
+            }
+            deadlines += ResetReminderRule.localCreditDeadlines(settings.localCreditExpiries, now: now)
+        }
         deadlines.sort { $0.key < $1.key }
 
-        let before = reminders
-        let due = reminders.reminders(for: deadlines, now: now)
-        if reminders != before { Self.persist(reminders, to: reminderFile) }
-        // Remembered whether or not anything can be posted, as the limits are.
-        if Self.isSupported { post(due, now: now) }
-
-        guard let next = reminders.nextCheck(for: deadlines, now: now) else { return }
+        var checks: [Date] = []
+        if allowNotice {
+            let before = reminders
+            let due = reminders.reminders(for: deadlines, now: now, resetCards: settings.resetCardExpiryLead,
+                                          usageCredits: settings.usageCreditExpiryLead)
+            if reminders != before { Self.persist(reminders, to: reminderFile) }
+            if Self.isSupported { post(due, now: now) }
+            if let next = reminders.nextCheck(for: deadlines, now: now, resetCards: settings.resetCardExpiryLead,
+                                              usageCredits: settings.usageCreditExpiryLead) { checks.append(next) }
+        }
+        if Self.isSupported, escalation.popup || escalation.automatic {
+            checks += considerExpiryEscalation(deadlines.filter(\.isExpiry), now: now, allowNotice: allowNotice)
+        }
+        guard let next = checks.min() else { return }
         // A second past the mark, so the check lands on the right side of it.
         let delay = next.timeIntervalSince(now) + 1
         reminderTimer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
             self?.considerReminders()
+        }
+    }
+
+    private func loadExpiryBook() -> ExpiryEscalationBook {
+        if let expiryBook { return expiryBook }
+        return settings.defaults.data(forKey: Self.expiryBookKey)
+            .flatMap { try? JSONDecoder().decode(ExpiryEscalationBook.self, from: $0) } ?? ExpiryEscalationBook()
+    }
+
+    @discardableResult
+    private func saveExpiryBook(_ book: ExpiryEscalationBook) -> Bool {
+        guard let data = try? JSONEncoder().encode(book) else { return false }
+        settings.defaults.set(data, forKey: Self.expiryBookKey)
+        expiryBook = book
+        return true
+    }
+
+    private func considerExpiryEscalation(_ deadlines: [ResetDeadline], now: Date, allowNotice: Bool) -> [Date] {
+        let rule = settings.expiryEscalation
+        let sorted = deadlines.sorted { $0.at < $1.at }
+        if let popupDeadline, !sorted.contains(popupDeadline) {
+            expiryPopup.hide()
+            self.popupDeadline = nil
+        }
+        var book = loadExpiryBook()
+        book.prune(at: now)
+        var next: [Date] = popupDeadline.map { [$0.at] } ?? []
+
+        if rule.popup, expiryScreenReady, !redeemingExpiry, !expiryPopup.isShowing {
+            let pending = sorted.filter { book.shown[$0.key] == nil }
+            let due = pending.filter { rule.popupTime(expiry: $0.at, now: now) == now }
+            if let first = due.first(where: { $0.redemptionID != nil }) ?? due.first {
+                book.shown[first.key] = first.at
+                if saveExpiryBook(book) {
+                    popupDeadline = first
+                    next.append(first.at)
+                    let card = first.redemptionID == nil ? nil : first
+                    let left = Self.timeLeft(first.at.timeIntervalSince(now))
+                    let body: String = first.redemptionID != nil
+                        ? .localized("A Codex reset card expires in \(left), at \(Self.clockText(first.at)).")
+                        : .localized("Usage credits expire in \(left), at \(Self.clockText(first.at)).")
+                    expiryPopup.show(body: body, canRedeem: card != nil, redeem: { [weak self] in
+                        if let card { self?.redeemExpiry(card, automatically: false) }
+                    }, didDismiss: { [weak self] in
+                        self?.popupDeadline = nil
+                        self?.considerReminders()
+                    })
+                }
+            } else {
+                next += pending.compactMap { rule.popupTime(expiry: $0.at, now: now) }.filter { $0 > now }
+            }
+        }
+
+        if rule.automatic, allowNotice, !redeemingExpiry, redeemExpiryCard != nil,
+           let first = sorted.first(where: { $0.redemptionID != nil && book.attempted[$0.key] == nil }) {
+            let threshold = first.at.addingTimeInterval(-TimeInterval(rule.autoLead.rawValue) * 60)
+            let cooldown = book.lastAutomaticAttempt?.addingTimeInterval(5 * 60) ?? .distantPast
+            let autoAt = max(threshold, cooldown, nextAutomaticPreflight)
+            if autoAt < first.at {
+                if autoAt > now { next.append(autoAt) }
+                else { redeemExpiry(first, automatically: true) }
+            }
+        }
+        return next
+    }
+
+    private func redeemExpiry(_ deadline: ResetDeadline, automatically: Bool) {
+        guard !redeemingExpiry, let id = deadline.redemptionID, let redeemExpiryCard else { return }
+        redeemingExpiry = true
+        Task { [weak self] in
+            guard let self else { return }
+            if automatically {
+                await self.readAuthorization()
+                guard self.authorization == .authorized || self.authorization == .provisional else {
+                    self.redeemingExpiry = false
+                    self.considerReminders()
+                    return
+                }
+            }
+            var willDispatch = false
+            let result = await redeemExpiryCard(id, deadline.at) { [weak self] in
+                guard let self, self.settings.isEnabled(deadline.account), deadline.at > Date() else { return false }
+                if !automatically { return true }
+                let now = Date()
+                guard self.settings.expiryEscalation.automatic, self.settings.alertsBeforeCreditExpiry,
+                      self.authorization == .authorized || self.authorization == .provisional,
+                      deadline.at.timeIntervalSince(now) <= TimeInterval(self.settings.expiryEscalation.autoLead.rawValue) * 60
+                else { return false }
+
+                // The provider calls this only after confirming the exact card.
+                // Record the attempt before dispatch so an ambiguous write cannot retry.
+                var book = self.loadExpiryBook()
+                guard book.reserve(deadline, at: now), self.saveExpiryBook(book) else { return false }
+                willDispatch = true
+                return true
+            }
+            self.redeemingExpiry = false
+            if automatically, !willDispatch {
+                // No request was issued. Try a new read, not a blind redemption.
+                // Back off even if a refresh comes back immediately.
+                self.nextAutomaticPreflight = Date().addingTimeInterval(60)
+                if self.settings.expiryEscalation.automatic,
+                   self.settings.alertsBeforeCreditExpiry,
+                   self.settings.isEnabled(deadline.account),
+                   self.authorization == .authorized || self.authorization == .provisional {
+                    var book = self.loadExpiryBook()
+                    if book.markPreflightNotice(deadline, at: Date()), self.saveExpiryBook(book) {
+                        let content = UNMutableNotificationContent()
+                        content.title = self.settings.label(for: deadline.account)
+                        content.subtitle = .localized("Automatic reset card use")
+                        content.body = .localized("No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets.")
+                        content.sound = .default
+                        self.add(UNNotificationRequest(identifier: "expiry-preflight|\(deadline.key)", content: content, trigger: nil))
+                    }
+                }
+                self.considerReminders()
+                return
+            }
+            if !automatically, self.expiryScreenReady {
+                self.popupDeadline = nil
+                self.expiryPopup.show(body: result.message, canRedeem: false, redeem: {},
+                                      didDismiss: { [weak self] in self?.considerReminders() })
+            } else if self.authorization == .authorized || self.authorization == .provisional {
+                let content = UNMutableNotificationContent()
+                content.title = self.settings.label(for: deadline.account)
+                content.subtitle = automatically ? .localized("Automatic reset card use") : .localized("Limit reset credits")
+                content.body = result.message
+                content.sound = .default
+                self.add(UNNotificationRequest(identifier: "expiry-result|\(deadline.key)", content: content, trigger: nil))
+            }
+            // An automatic run must not cascade through all other cards when
+            // the provider declines or its outcome is unknown. A normal fresh
+            // read or the next deadline supplies the next evaluation.
+            if !automatically { self.considerReminders() }
         }
     }
 
@@ -1282,6 +1468,15 @@ final class UsageAlerts {
                 ))
             case .creditExpiry:
                 credits[deadline.account, default: []].append(deadline.at)
+            case .usageCreditExpiry(_, let label):
+                let content = UNMutableNotificationContent()
+                content.title = label == nil ? "ChatGPT" : settings.label(for: deadline.account)
+                content.subtitle = label ?? .localized("Usage credits")
+                content.body = label == nil
+                    ? .localized("Your saved credit expiry is in \(Self.timeLeft(deadline.at.timeIntervalSince(now))), at \(Self.clockText(deadline.at)).")
+                    : .localized("Usage credits expire in \(Self.timeLeft(deadline.at.timeIntervalSince(now))), at \(Self.clockText(deadline.at)).")
+                content.sound = .default
+                add(UNNotificationRequest(identifier: deadline.key, content: content, trigger: nil))
             }
         }
         for (account, expiries) in credits {

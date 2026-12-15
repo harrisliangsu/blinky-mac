@@ -321,3 +321,164 @@ struct ResetReminderTests {
         #expect(!settings.readsCodexResetCredits)
     }
 }
+
+extension ResetReminderTests {
+    @Test("Expiry leads are independent, and changing one after delivery does not repeat it")
+    func configurableExpiryLeads() {
+        let end = Self.now.addingTimeInterval(6 * Self.day)
+        let card = ResetDeadline(account: AccountKey(.codex), subject: .creditExpiry(id: "test"), at: end)
+        let saved = LocalCreditExpiry(expiresAt: end)
+        let usage = ResetReminderRule.localCreditDeadlines([saved], now: Self.now)
+        var ledger = ResetReminderMemory()
+        let all = [card] + usage
+
+        #expect(ledger.reminders(for: all, now: Self.now, resetCards: .threeDays, usageCredits: .oneWeek)
+            .map(\.deadline) == usage)
+        #expect(ledger.nextCheck(for: all, now: Self.now, resetCards: .threeDays, usageCredits: .twoWeeks)
+            == end.addingTimeInterval(-3 * Self.day))
+        #expect(ledger.reminders(for: all, now: end.addingTimeInterval(-3 * Self.day),
+                                 resetCards: .threeDays, usageCredits: .oneHour).map(\.deadline) == [card])
+        #expect(ledger.reminders(for: all, now: end.addingTimeInterval(-60),
+                                 resetCards: .legacy, usageCredits: .oneHour).isEmpty)
+        #expect(ResetReminderRule.localCreditDeadlines([saved], now: end).isEmpty)
+    }
+
+    @Test("An explicit, positive, live credit expiry is distinct from a quota reset")
+    func reportedExpiryOnly() {
+        let date = Self.now.addingTimeInterval(Self.day)
+        let refill = Self.weekly(resetsAt: date)
+        let expiring = UsageWindow(id: "bonus", kind: .rewardCredits, scope: nil, usedFraction: 0.1,
+                                   windowSeconds: 0, resetsAt: nil, nextExpiry: .init(amount: 3, at: date))
+        #expect(ResetReminderRule.usageCreditDeadlines(in: Self.reading(refill), now: Self.now).isEmpty)
+        #expect(ResetReminderRule.usageCreditDeadlines(in: Self.reading(expiring), now: Self.now).map(\.at) == [date])
+        #expect(ResetReminderRule.usageCreditDeadlines(in: Self.reading(expiring, state: .stale), now: Self.now).isEmpty)
+        #expect(ResetReminderRule.usageCreditDeadlines(in: Self.reading(expiring), now: date).isEmpty)
+    }
+
+    @Test("Credit expiry controls and each local batch survive relaunch")
+    @MainActor
+    func expirySettingsRestore() {
+        let (defaults, cleanup) = TestDefaults.make("ExpirySettings")
+        defer { cleanup() }
+        let settings = AppSettings(defaults: defaults)
+        #expect(!settings.alertsBeforeUsageCreditExpiry)
+        #expect(settings.resetCardExpiryLead == .legacy)
+        let batch = LocalCreditExpiry(expiresAt: Self.now.addingTimeInterval(Self.day))
+        settings.localCreditExpiries = [batch]
+        settings.resetCardExpiryLead = .threeDays
+        settings.usageCreditExpiryLead = .twoWeeks
+        settings.alertsBeforeUsageCreditExpiry = true
+        let restored = AppSettings.restoredSettings(from: defaults, detected: [], scan: ExtensionCatalog.Scan())
+        #expect(restored.localCreditExpiries == [batch])
+        #expect(restored.resetCardExpiryLead == .threeDays)
+        #expect(restored.usageCreditExpiryLead == .twoWeeks)
+        #expect(restored.alertsBeforeUsageCreditExpiry)
+    }
+}
+
+extension ResetReminderTests {
+    @Test("A frontmost reminder waits for working hours, never until after expiry")
+    func workHours() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        func local(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+        }
+        var settings = ExpiryEscalationSettings()
+        #expect(settings.popupTime(expiry: local(14, 10), now: local(14, 8), calendar: calendar) == nil)
+        settings.popup = true
+        #expect(settings.popupTime(expiry: local(14, 9, 30), now: local(14, 8), calendar: calendar) == local(14, 9))
+        #expect(settings.popupTime(expiry: local(14, 8, 59), now: local(14, 8), calendar: calendar) == nil)
+        #expect(settings.popupTime(expiry: local(13, 10), now: local(13, 8), calendar: calendar) == nil)
+        #expect(settings.popupTime(expiry: local(14, 10), now: local(14, 9, 30), calendar: calendar) == local(14, 9, 30))
+    }
+
+    @Test("Rescue redemption requires the named, dated, explicitly available card")
+    func exactRedemptionEligibility() {
+        let expiry = Self.now.addingTimeInterval(Self.hour)
+        let row: [String: Any] = ["id": "exact", "status": "available", "expiresAt": expiry.timeIntervalSince1970]
+        func response(_ items: [[String: Any]]) -> [String: Any] {
+            ["rateLimitResetCredits": ["credits": items]]
+        }
+        #expect(CodexAccountUsageService.confirmsAvailableCredit("exact", expiry: expiry, in: response([row]), now: Self.now))
+        #expect(!CodexAccountUsageService.confirmsAvailableCredit("other", expiry: expiry, in: response([row]), now: Self.now))
+        #expect(!CodexAccountUsageService.confirmsAvailableCredit("exact", expiry: expiry, in: response([row]), now: expiry))
+        #expect(!CodexAccountUsageService.confirmsAvailableCredit("exact", expiry: expiry.addingTimeInterval(60),
+                                                                in: response([row]), now: Self.now))
+        var noStatus = row
+        noStatus.removeValue(forKey: "status")
+        #expect(!CodexAccountUsageService.confirmsAvailableCredit("exact", expiry: expiry, in: response([noStatus]), now: Self.now))
+        let key = CodexAccountUsageService.expiryRedemptionKey(id: "exact", expiry: expiry)
+        #expect(UUID(uuidString: key) != nil)
+        #expect(key == CodexAccountUsageService.expiryRedemptionKey(id: "exact", expiry: expiry))
+        #expect(key != CodexAccountUsageService.expiryRedemptionKey(id: "other", expiry: expiry))
+    }
+
+    @Test("Only reset cards reserve an automatic attempt, and the attempt survives restart")
+    func automaticAttemptOnce() throws {
+        let expiry = Self.now.addingTimeInterval(Self.hour)
+        let card = ResetDeadline(account: AccountKey(.codex), subject: .creditExpiry(id: "a"), at: expiry)
+        let usage = ResetDeadline(account: AccountKey(.codex), subject: .usageCreditExpiry(id: "b", label: nil), at: expiry)
+        var book = ExpiryEscalationBook()
+        let rejectedUsage = book.reserve(usage, at: Self.now)
+        #expect(!rejectedUsage)
+        let rejectedExpired = book.reserve(card, at: expiry)
+        #expect(!rejectedExpired)
+        let reserved = book.reserve(card, at: Self.now)
+        #expect(reserved)
+        var reopened = try JSONDecoder().decode(ExpiryEscalationBook.self, from: JSONEncoder().encode(book))
+        let repeated = reopened.reserve(card, at: Self.now.addingTimeInterval(60))
+        #expect(!repeated)
+        #expect(reopened.lastAutomaticAttempt == Self.now)
+    }
+
+    @Test("A failed preflight does not spend the card or block a later exact read")
+    @MainActor
+    func automaticExpiryPreflightRetry() async throws {
+        enum SyntheticFailure: Error { case timeout }
+        let now = Self.now
+        let expiry = now.addingTimeInterval(300)
+        let card = ResetDeadline(account: AccountKey(.codex), subject: .creditExpiry(id: "synthetic"), at: expiry)
+        let countOnly = Data(#"{"rateLimitResetCredits":{"count":1}}"#.utf8)
+        let available = try JSONSerialization.data(withJSONObject: [
+            "rateLimitResetCredits": ["credits": [
+                ["id": "synthetic", "status": "available", "expiresAt": expiry.timeIntervalSince1970]
+            ]]
+        ])
+        var book = ExpiryEscalationBook()
+        var writes: [String] = []
+        let reserve: @MainActor () -> Bool = { book.reserve(card, at: now) }
+        let write: @MainActor (String, String) async throws -> Data = { _, id in
+            writes.append(id)
+            throw SyntheticFailure.timeout
+        }
+
+        _ = await CodexAccountUsageService.consumeExpiringCredit(
+            id: "synthetic", expiry: expiry, now: { now },
+            read: { throw SyntheticFailure.timeout }, mayConsume: reserve, write: write
+        )
+        _ = await CodexAccountUsageService.consumeExpiringCredit(
+            id: "synthetic", expiry: expiry, now: { now },
+            read: { countOnly }, mayConsume: reserve, write: write
+        )
+        #expect(writes.isEmpty)
+        #expect(book.attempted.isEmpty)
+
+        let firstNotice = book.markPreflightNotice(card, at: now)
+        #expect(firstNotice)
+        book = try JSONDecoder().decode(ExpiryEscalationBook.self, from: JSONEncoder().encode(book))
+        let repeatedNotice = book.markPreflightNotice(card, at: now.addingTimeInterval(60))
+        #expect(!repeatedNotice)
+        #expect(book.attempted.isEmpty)
+
+        for _ in 0..<2 {
+            _ = await CodexAccountUsageService.consumeExpiringCredit(
+                id: "synthetic", expiry: expiry, now: { now },
+                read: { available }, mayConsume: reserve, write: write
+            )
+        }
+        #expect(writes == ["synthetic"])
+        #expect(book.lastAutomaticAttempt == now)
+    }
+
+}

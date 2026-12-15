@@ -1721,3 +1721,41 @@
 "Prices you set" = "自分で設定した価格";
 "Restore every default" = "すべてデフォルトに戻す";
 "Restore all" = "すべて戻す";
+
+/* Expiry reminders */
+"Remind me before an unused reset card expires." = "未使用のリセットカードが期限切れになる前に通知します。";
+"Before usage credits expire" = "クレジットの期限切れ前に通知";
+"Uses reported expiry dates and any ChatGPT dates you add." = "サービスが示した期限と、追加した ChatGPT の期限を使います。";
+"ChatGPT credit expiry dates" = "ChatGPT クレジットの有効期限";
+"Enter a date for each credit batch. Remove it once those credits are used." = "クレジットごとに期限を追加し、使い切った分は削除してください。";
+"Edit dates" = "期限を編集";
+"Expiry date" = "有効期限";
+"Remove date" = "期限を削除";
+"Add date" = "期限を追加";
+"1 day and 1 hour" = "1 日前と 1 時間前";
+"12 hours" = "12 時間";
+"3 days" = "3 日";
+"14 days" = "14 日";
+"30 days" = "30 日";
+"Your saved credit expiry is in %@, at %@." = "登録したクレジットは %@ 後の %@ に期限切れになります。";
+"Urgent expiry reminders" = "期限直前のリマインダー";
+"Bring a reminder to the front" = "通知を前面に表示";
+"Only on weekdays during the hours below." = "平日の指定した時間帯にのみ表示します。";
+"Working hours" = "勤務時間";
+"Automatically use a Codex reset card" = "Codex リセットカードを自動で使う";
+"Only an available, expiring card. Never buys a reset or spends usage credits." = "期限が近い未使用のカードのみ対象です。リセットの購入やクレジットの消費は行いません。";
+"Allow automatic use of expiring reset cards?" = "期限が近いリセットカードの自動使用を許可しますか？";
+"Enable" = "有効にする";
+"This can run outside working hours while Blinky is open. Using a card cannot be undone." = "Blinky の起動中は勤務時間外にも実行されます。使用したカードは元に戻せません。";
+"Start hour" = "開始時刻";
+"End hour" = "終了時刻";
+"10 minutes" = "10 分";
+"30 minutes" = "30 分";
+"Expiry reminder" = "有効期限のリマインダー";
+"Dismiss" = "閉じる";
+"Use reset card" = "リセットカードを使う";
+"A Codex reset card expires in %@, at %@." = "Codex のリセットカードが %@ 後の %@ に期限切れになります。";
+"Usage credits expire in %@, at %@." = "クレジットが %@ 後の %@ に期限切れになります。";
+"Automatic reset card use" = "リセットカードの自動使用";
+
+"No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "リセットはリクエストされませんでした。Codex の「設定 → 使用量と請求 → 使用制限のリセット → 利用可能」をご確認ください。";

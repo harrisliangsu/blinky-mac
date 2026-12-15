@@ -1713,3 +1713,41 @@
 "Prices you set" = "Заданные вами цены";
 "Restore every default" = "Вернуть все цены по умолчанию";
 "Restore all" = "Вернуть все";
+
+/* Expiry reminders */
+"Remind me before an unused reset card expires." = "Напомнить об истечении срока неиспользованной карты сброса.";
+"Before usage credits expire" = "До истечения срока кредитов";
+"Uses reported expiry dates and any ChatGPT dates you add." = "Используются сроки от сервиса и даты ChatGPT, которые вы добавите.";
+"ChatGPT credit expiry dates" = "Срок действия кредитов ChatGPT";
+"Enter a date for each credit batch. Remove it once those credits are used." = "Добавьте срок для каждой партии кредитов и удалите его, когда они закончатся.";
+"Edit dates" = "Изменить даты";
+"Expiry date" = "Срок действия";
+"Remove date" = "Удалить дату";
+"Add date" = "Добавить дату";
+"1 day and 1 hour" = "За 1 день и за 1 час";
+"12 hours" = "12 часов";
+"3 days" = "3 дня";
+"14 days" = "14 дней";
+"30 days" = "30 дней";
+"Your saved credit expiry is in %@, at %@." = "Указанный вами срок действия кредитов истекает через %@, в %@.";
+"Urgent expiry reminders" = "Срочные напоминания";
+"Bring a reminder to the front" = "Показывать напоминание поверх окон";
+"Only on weekdays during the hours below." = "Только в будни, в указанные часы.";
+"Working hours" = "Рабочие часы";
+"Automatically use a Codex reset card" = "Автоматически использовать карту сброса Codex";
+"Only an available, expiring card. Never buys a reset or spends usage credits." = "Только доступная карта с истекающим сроком. Без покупки сброса или расхода обычных кредитов.";
+"Allow automatic use of expiring reset cards?" = "Разрешить автоматическое использование карт сброса перед истечением срока?";
+"Enable" = "Включить";
+"This can run outside working hours while Blinky is open. Using a card cannot be undone." = "Пока Blinky запущен, карта может быть использована и вне рабочих часов. Отменить это нельзя.";
+"Start hour" = "Начало";
+"End hour" = "Окончание";
+"10 minutes" = "10 минут";
+"30 minutes" = "30 минут";
+"Expiry reminder" = "Напоминание об истечении срока";
+"Dismiss" = "Закрыть";
+"Use reset card" = "Использовать карту сброса";
+"A Codex reset card expires in %@, at %@." = "Карта сброса Codex истечёт через %@, в %@.";
+"Usage credits expire in %@, at %@." = "Срок действия кредитов истечёт через %@, в %@.";
+"Automatic reset card use" = "Автоматическое использование карты сброса";
+
+"No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "Запрос на сброс не отправлен. Проверьте доступные сбросы в Codex: Настройки → Использование и оплата → Сброс лимитов.";
