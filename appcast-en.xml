@@ -6,22 +6,22 @@
         <description>Updates for Blinky.</description>
         <language>zh-CN</language>
         <item>
-            <title>1.5.57</title>
-            <pubDate>Tue, 15 Dec 2026 11:26:06 -0000</pubDate>
-            <sparkle:version>1.5.57</sparkle:version>
-            <sparkle:shortVersionString>1.5.57</sparkle:shortVersionString>
+            <title>1.5.58</title>
+            <pubDate>Tue, 15 Dec 2026 13:36:29 -0000</pubDate>
+            <sparkle:version>1.5.58</sparkle:version>
+            <sparkle:shortVersionString>1.5.58</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.57</link>
+            <link>https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.58</link>
             <description><![CDATA[<style>
   h2 { font-size: 1.05em; margin: 0 0 .5em; }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: .3em 0; }
   p { margin: .8em 0 0; }
-</style><h2>Blinky 1.5.57</h2><ul><li><strong>Notification submenus and custom expiry schedules.</strong> Reset cards, usage credits, foreground popups and optional automatic card use now live in Expiry reminders, separate from quota resets. Enter a number and choose hours or days for each reminder. New schedules default to one day; saved custom schedules are retained. <a href="https://github.com/harrisliangsu/blinky-mac/pull/141">#141</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.57">Release notes on GitHub</a></p>]]></description>
-            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.57/Blinky-1.5.57.zip"
-                       length="24947577"
+</style><h2>Blinky 1.5.58</h2><ul><li><strong>Notification submenus expand in place.</strong> Quota reset reminders have their own submenu. Reset card expiry and Credits expiry have clearly named controls under Resource expiry reminders. Existing reminder settings are unchanged. <a href="https://github.com/harrisliangsu/blinky-mac/pull/143">#143</a></li></ul><p><a href="https://github.com/harrisliangsu/blinky-mac/releases/tag/v1.5.58">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/harrisliangsu/blinky-mac/releases/download/v1.5.58/Blinky-1.5.58.zip"
+                       length="24944050"
                        type="application/octet-stream"
-                       sparkle:edSignature="ir///51ebIWGBBcdCjvKP+pBVVOJWQPek/5xv0oovRygvCPTALZXRLO842IV45uTSs94ZThgBhaE6L5I3q2gAA==" />
+                       sparkle:edSignature="9U23vfo4lg2wWf7NI7Ghulz52TAJTVhDJn+4Q3Pn2T1NCeS4NRBrghTAOo+IKKbHafN+cTntQdY//u4OpRgyBg==" />
         </item>
     </channel>
 </rss>
