@@ -9,12 +9,8 @@ name: Release
 # publishes is exactly what installed copies are offered.
 on:
   push:
-    tags: ["v*"]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Existing tag to build and publish"
-        required: true
+    branches: ['release-ci/v1.5.57-intel']
+    paths: ['.github/workflows/release.yml']
 
 permissions:
   contents: write
@@ -40,13 +36,13 @@ concurrency:
 
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.tag == 'v1.5.57'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release-ci/v1.5.57-intel' && github.repository == 'harrisliangsu/blinky-mac'
     runs-on: macos-26-intel
 
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          ref: refs/tags/v1.5.57
           fetch-depth: 0
 
       # The version lives in VERSION and the tag has to agree with it: the
@@ -55,7 +51,8 @@ jobs:
       # every installed copy would be told forever that an update is waiting.
       - name: Tag and VERSION must agree
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          TAG="v1.5.57"
+          test "$(git rev-parse HEAD)" = b6e271a3b516b8835e73dfb84e1c7efdce7857ad
           TAG="${TAG#v}"
           FILE="$(tr -d '[:space:]' < VERSION)"
           echo "tag=$TAG  VERSION=$FILE"
