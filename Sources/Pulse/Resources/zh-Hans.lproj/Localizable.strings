@@ -1757,3 +1757,13 @@
 "Automatic reset card use" = "自动使用重置卡";
 
 "No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "未发送重置请求。请到 Codex → 设置 → 使用量与账单 → 使用上限重置 → 可用，手动查看。";
+
+"Expiry reminders" = "到期提醒";
+
+"Edit times" = "编辑时间";
+
+"Number" = "数字";
+
+"Time unit" = "时间单位";
+
+"Add time" = "添加时间";

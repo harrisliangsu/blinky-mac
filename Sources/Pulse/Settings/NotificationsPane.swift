@@ -5,12 +5,31 @@ struct NotificationsPane: View {
     let store: UsageStore
     let settings: AppSettings
     let alerts: UsageAlerts
+    let navigation: SettingsNavigation
 
     /// What the last test came to, said in the row until the pane closes.
     @State private var testOutcome: UsageAlerts.TestOutcome?
     @State private var isSendingTest = false
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            switch navigation.pane {
+            case .notificationExpiry:
+                detailHeading(.notificationExpiry)
+                SettingsGroup {
+                    ExpiryNotificationsGroup(store: store, settings: settings, alerts: alerts)
+                }
+                ExpiryEscalationControls(settings: settings, alerts: alerts)
+            case .notificationReset:
+                detailHeading(.notificationReset)
+                resetDetails
+            default:
+                overview
+            }
+        }
+    }
+
+    private var overview: some View {
         VStack(alignment: .leading, spacing: 22) {
             SettingsGroup(String.localized("Limit reminders")) {
                 SettingsRow(
@@ -121,33 +140,10 @@ struct NotificationsPane: View {
             }
 
             SettingsGroup {
-                SettingsRow(
-                    String.localized("Before a weekly limit resets"),
-                    subtitle: String.localized("1 day and 1 hour before, if some of it is left. Codex only for now."),
-                    symbol: "hourglass"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.alertsBeforeWeeklyReset },
-                        set: {
-                            settings.alertsBeforeWeeklyReset = $0
-                            // The readings already in hand; nothing is fetched.
-                            Task {
-                                _ = await alerts.requestAuthorizationIfNeeded()
-                                alerts.considerReminders()
-                            }
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .disabled(!UsageAlerts.isSupported)
-                }
-
+                detailLink(.notificationReset)
                 SettingsRowDivider()
-
-                ExpiryNotificationsGroup(store: store, settings: settings, alerts: alerts)
+                detailLink(.notificationExpiry)
             }
-
-            ExpiryEscalationControls(settings: settings, alerts: alerts)
 
             SettingsGroup(String.localized("Monthly recap")) {
                 SettingsRow(
@@ -170,6 +166,96 @@ struct NotificationsPane: View {
                 }
             }
 
+            SettingsGroup(String.localized("Celebrations")) {
+                SettingsRow(
+                    String.localized("Celebrate a reset"),
+                    subtitle: String.localized("After a limit turns over: ribbons and a sound, named for the provider."),
+                    symbol: "sparkles"
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { settings.celebratesReset },
+                        set: { settings.celebratesReset = $0 }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+
+                if SettingsChildRows.showsHourlyCelebration(settings.celebratesReset) {
+                    SettingsRowDivider()
+
+                    SettingsRow(
+                        String.localized("Also celebrate hourly quota resets"),
+                        subtitle: String.localized("Five-hour windows, not only the week or month."),
+                        symbol: "clock.badge",
+                        nested: true
+                    ) {
+                        Toggle("", isOn: Binding(
+                            get: { settings.celebratesHourlyReset },
+                            set: { settings.celebratesHourlyReset = $0 }
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                    }
+                }
+            }
+
+            SettingsGroup {
+                SettingsRow(
+                    String.localized("Test notification"),
+                    subtitle: testSubtitle,
+                    symbol: "bell"
+                ) {
+                    Button(String.localized("Send")) {
+                        isSendingTest = true
+                        Task {
+                            testOutcome = await alerts.sendTest()
+                            isSendingTest = false
+                        }
+                    }
+                    .disabled(!UsageAlerts.isSupported || isSendingTest)
+                }
+            }
+        }
+        .task {
+            // The time-to-empty notice starts on, so the grant has to be asked
+            // when this pane opens. A switch that is already on never goes
+            // from off to on, and a prompt at launch is refused for good.
+            // An answer already given is not asked again.
+            guard UsageAlerts.isSupported,
+                  settings.wantsExhaustionAlerts,
+                  alerts.authorization == .notDetermined
+            else { return }
+            if await alerts.requestAuthorizationIfNeeded() {
+                store.reconsiderAlerts()
+            }
+        }
+    }
+
+    private var resetDetails: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            SettingsGroup {
+                SettingsRow(
+                    String.localized("Before a weekly limit resets"),
+                    subtitle: String.localized("1 day and 1 hour before, if some of it is left. Codex only for now."),
+                    symbol: "hourglass"
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { settings.alertsBeforeWeeklyReset },
+                        set: {
+                            settings.alertsBeforeWeeklyReset = $0
+                            // The readings already in hand; nothing is fetched.
+                            Task {
+                                _ = await alerts.requestAuthorizationIfNeeded()
+                                alerts.considerReminders()
+                            }
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!UsageAlerts.isSupported)
+                }
+
+            }
             SettingsGroup(String.localized("Reset reminders")) {
                 SettingsRow(
                     String.localized("Predicted reset"),
@@ -259,70 +345,25 @@ struct NotificationsPane: View {
                     }
                 }
             }
-
-            SettingsGroup(String.localized("Celebrations")) {
-                SettingsRow(
-                    String.localized("Celebrate a reset"),
-                    subtitle: String.localized("After a limit turns over: ribbons and a sound, named for the provider."),
-                    symbol: "sparkles"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { settings.celebratesReset },
-                        set: { settings.celebratesReset = $0 }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                }
-
-                if SettingsChildRows.showsHourlyCelebration(settings.celebratesReset) {
-                    SettingsRowDivider()
-
-                    SettingsRow(
-                        String.localized("Also celebrate hourly quota resets"),
-                        subtitle: String.localized("Five-hour windows, not only the week or month."),
-                        symbol: "clock.badge",
-                        nested: true
-                    ) {
-                        Toggle("", isOn: Binding(
-                            get: { settings.celebratesHourlyReset },
-                            set: { settings.celebratesHourlyReset = $0 }
-                        ))
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                    }
-                }
-            }
-
-            SettingsGroup {
-                SettingsRow(
-                    String.localized("Test notification"),
-                    subtitle: testSubtitle,
-                    symbol: "bell"
-                ) {
-                    Button(String.localized("Send")) {
-                        isSendingTest = true
-                        Task {
-                            testOutcome = await alerts.sendTest()
-                            isSendingTest = false
-                        }
-                    }
-                    .disabled(!UsageAlerts.isSupported || isSendingTest)
-                }
-            }
         }
-        .task {
-            // The time-to-empty notice starts on, so the grant has to be asked
-            // when this pane opens. A switch that is already on never goes
-            // from off to on, and a prompt at launch is refused for good.
-            // An answer already given is not asked again.
-            guard UsageAlerts.isSupported,
-                  settings.wantsExhaustionAlerts,
-                  alerts.authorization == .notDetermined
-            else { return }
-            if await alerts.requestAuthorizationIfNeeded() {
-                store.reconsiderAlerts()
+    }
+
+    private func detailHeading(_ pane: SettingsPane) -> some View {
+        ProviderDetailHeading(title: pane.title, back: { navigation.open(.notifications) })
+    }
+
+    private func detailLink(_ pane: SettingsPane) -> some View {
+        Button {
+            navigation.open(pane)
+        } label: {
+            SettingsRow(pane.title, symbol: pane.symbol) {
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
     /// Remaining-time notices. Greyed out where there is no app bundle to post from.

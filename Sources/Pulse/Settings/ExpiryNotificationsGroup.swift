@@ -35,13 +35,10 @@ struct ExpiryNotificationsGroup: View {
 
         if settings.alertsBeforeCreditExpiry {
             SettingsRowDivider()
-            leadRow(selection: Binding(
-                get: { settings.resetCardExpiryLead },
-                set: {
-                    settings.resetCardExpiryLead = $0
-                    alerts.considerReminders()
-                }
-            ), options: ExpiryLead.allCases)
+            ExpiryScheduleRow(hours: schedule(resetCard: true)) { hours in
+                settings.resetCardReminderHours = hours
+                alerts.considerReminders()
+            }
         }
 
         SettingsRowDivider()
@@ -72,13 +69,10 @@ struct ExpiryNotificationsGroup: View {
 
         if settings.alertsBeforeUsageCreditExpiry {
             SettingsRowDivider()
-            leadRow(selection: Binding(
-                get: { settings.usageCreditExpiryLead },
-                set: {
-                    settings.usageCreditExpiryLead = $0
-                    alerts.considerReminders()
-                }
-            ), options: ExpiryLead.allCases.filter { $0 != .legacy })
+            ExpiryScheduleRow(hours: schedule(resetCard: false)) { hours in
+                settings.usageCreditReminderHours = hours
+                alerts.considerReminders()
+            }
 
             SettingsRowDivider()
             SettingsRow(
@@ -98,17 +92,11 @@ struct ExpiryNotificationsGroup: View {
         }
     }
 
-    private func leadRow(selection: Binding<ExpiryLead>, options: [ExpiryLead]) -> some View {
-        SettingsRow(String.localized("How early"), symbol: "hourglass", nested: true) {
-            Picker("", selection: selection) {
-                ForEach(options) { lead in
-                    Text(verbatim: lead.title).tag(lead)
-                }
-            }
-            .labelsHidden()
-            .accessibilityLabel(String.localized("How early"))
-            .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
-        }
+    private func schedule(resetCard: Bool) -> [Int] {
+        let custom = resetCard ? settings.resetCardReminderHours : settings.usageCreditReminderHours
+        if !custom.isEmpty { return custom }
+        let legacy = resetCard ? settings.resetCardExpiryLead : settings.usageCreditExpiryLead
+        return [legacy == .legacy ? 24 : legacy.rawValue]
     }
 
     private var dateEditor: some View {
@@ -175,6 +163,107 @@ extension ExpiryLead {
         case .twoWeeks: .localized("14 days")
         case .thirtyDays: .localized("30 days")
         }
+    }
+}
+
+private struct ExpiryScheduleRow: View {
+    enum Unit: Int, CaseIterable {
+        case hour = 1, day = 24
+        var label: String { self == .hour ? .localized("Hours") : .localized("Days") }
+    }
+
+    struct Entry: Identifiable {
+        let id = UUID()
+        var number: String
+        var unit: Unit
+
+        init(hours: Int) {
+            unit = hours.isMultiple(of: 24) ? .day : .hour
+            number = String(hours / unit.rawValue)
+        }
+
+        var hours: Int? {
+            guard let value = Int(number.trimmingCharacters(in: .whitespacesAndNewlines)),
+                  (1...(ExpirySchedule.maxHours / unit.rawValue)).contains(value) else { return nil }
+            return value * unit.rawValue
+        }
+    }
+
+    let hours: [Int]
+    let onSave: ([Int]) -> Void
+    @State private var showing = false
+    @State private var entries: [Entry] = []
+
+    private var valid: Bool {
+        let entered = entries.compactMap { $0.hours }
+        return !entries.isEmpty && entered.count == entries.count && Set(entered).count == entered.count
+    }
+
+    var body: some View {
+        SettingsRow(String.localized("How early"), symbol: "hourglass", nested: true) {
+            HStack(spacing: 8) {
+                Text(summary)
+                    .foregroundStyle(.secondary)
+                Button(String.localized("Edit times")) {
+                    entries = hours.map { Entry(hours: $0) }
+                    showing = true
+                }
+                .popover(isPresented: $showing, arrowEdge: .trailing) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(localized: "How early").font(.headline)
+                        ForEach($entries) { $entry in
+                            HStack {
+                                TextField("", text: $entry.number)
+                                    .frame(width: 64)
+                                    .accessibilityLabel(String.localized("Number"))
+                                Picker("", selection: $entry.unit) {
+                                    ForEach(Unit.allCases, id: \.self) { unit in
+                                        Text(unit.label).tag(unit)
+                                    }
+                                }
+                                .labelsHidden()
+                                .accessibilityLabel(String.localized("Time unit"))
+                                Button {
+                                    entries.removeAll { $0.id == entry.id }
+                                } label: {
+                                    Image(systemName: "minus.circle")
+                                }
+                                .accessibilityLabel(String.localized("Remove"))
+                                .disabled(entries.count <= 1)
+                            }
+                        }
+                        HStack {
+                            Button(String.localized("Add time")) {
+                                let taken = Set(entries.compactMap { $0.hours })
+                                if let next = (1...ExpirySchedule.maxHours).first(where: { !taken.contains($0) }) {
+                                    entries.append(Entry(hours: next))
+                                }
+                            }
+                            .disabled(entries.count >= ExpirySchedule.maxStages)
+                            Spacer()
+                            Button(String.localized("Cancel")) { showing = false }
+                                .keyboardShortcut(.cancelAction)
+                            Button(String.localized("Save")) {
+                                onSave(ExpirySchedule.normalized(entries.compactMap { $0.hours }))
+                                showing = false
+                            }
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(!valid)
+                        }
+                    }
+                    .padding(14)
+                    .frame(width: 390)
+                }
+            }
+        }
+    }
+
+    private var summary: String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.day, .hour]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        return hours.map { formatter.string(from: TimeInterval($0) * 3_600) ?? String($0) }.joined(separator: ", ")
     }
 }
 

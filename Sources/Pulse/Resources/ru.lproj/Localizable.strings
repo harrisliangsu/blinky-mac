@@ -1751,3 +1751,13 @@
 "Automatic reset card use" = "Автоматическое использование карты сброса";
 
 "No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "Запрос на сброс не отправлен. Проверьте доступные сбросы в Codex: Настройки → Использование и оплата → Сброс лимитов.";
+
+"Expiry reminders" = "Напоминания об истечении срока";
+
+"Edit times" = "Изменить время";
+
+"Number" = "Число";
+
+"Time unit" = "Единица времени";
+
+"Add time" = "Добавить время";

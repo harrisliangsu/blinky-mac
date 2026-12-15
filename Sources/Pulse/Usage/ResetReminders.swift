@@ -17,11 +17,20 @@ struct ResetDeadline: Equatable, Sendable {
     /// When the window resets or the credit lapses, as the provider stated it.
     let at: Date
 
-    func stages(resetCards: ExpiryLead, usageCredits: ExpiryLead) -> [TimeInterval] {
+    func customLeadHours(resetCards: [Int], usageCredits: [Int]) -> [Int] {
         switch subject {
-        case .weeklyReset: ResetReminderRule.stages
-        case .creditExpiry: resetCards.stages
-        case .usageCreditExpiry: usageCredits.stages
+        case .weeklyReset: []
+        case .creditExpiry: ExpirySchedule.normalized(resetCards)
+        case .usageCreditExpiry: ExpirySchedule.normalized(usageCredits)
+        }
+    }
+
+    func stages(resetCards: ExpiryLead, usageCredits: ExpiryLead, custom: [Int] = []) -> [TimeInterval] {
+        if !custom.isEmpty { return custom.map { TimeInterval($0) * 3_600 } }
+        switch subject {
+        case .weeklyReset: return ResetReminderRule.stages
+        case .creditExpiry: return resetCards.stages
+        case .usageCreditExpiry: return usageCredits.stages
         }
     }
 
@@ -50,6 +59,15 @@ enum ExpiryLead: Int, CaseIterable, Identifiable, Codable, Sendable {
 
     var stages: [TimeInterval] {
         self == .legacy ? ResetReminderRule.stages : [TimeInterval(rawValue) * 3_600]
+    }
+}
+
+enum ExpirySchedule {
+    static let maxHours = 30 * 24
+    static let maxStages = 5
+
+    static func normalized(_ hours: [Int]) -> [Int] {
+        Array(Set(hours.filter { (1...maxHours).contains($0) }).sorted(by: >).prefix(maxStages))
     }
 }
 
@@ -245,7 +263,8 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
     /// Pure apart from `self`.
     mutating func reminders(
         for deadlines: [ResetDeadline], now: Date,
-        resetCards: ExpiryLead = .legacy, usageCredits: ExpiryLead = .oneWeek
+        resetCards: ExpiryLead = .legacy, usageCredits: ExpiryLead = .oneWeek,
+        resetCardHours: [Int] = [], usageCreditHours: [Int] = []
     ) -> [ResetReminder] {
         said = said.filter { $0.value.at > now }
         var due: [ResetReminder] = []
@@ -257,10 +276,11 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
                 record = Said(at: deadline.at, stages: [])
             }
             guard var record else { continue }
-            let stages = deadline.stages(resetCards: resetCards, usageCredits: usageCredits)
+            let custom = deadline.customLeadHours(resetCards: resetCardHours, usageCredits: usageCreditHours)
+            let stages = deadline.stages(resetCards: resetCards, usageCredits: usageCredits, custom: custom)
             let left = deadline.at.timeIntervalSince(now)
             if let stage = stages.filter({ left <= $0 }).min(),
-               Self.isUnsaid(stage, in: stages, after: record.stages) {
+               Self.isUnsaid(stage, in: stages, after: record.stages, custom: !custom.isEmpty) {
                 due.append(ResetReminder(deadline: deadline, stage: stage))
                 let reached = stages.filter { $0 >= stage }.map { Int($0) }
                 record.stages = Array(Set(record.stages).union(reached)).sorted(by: >)
@@ -274,20 +294,22 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
     /// reminder clock sleeps until.
     func nextCheck(
         for deadlines: [ResetDeadline], now: Date,
-        resetCards: ExpiryLead = .legacy, usageCredits: ExpiryLead = .oneWeek
+        resetCards: ExpiryLead = .legacy, usageCredits: ExpiryLead = .oneWeek,
+        resetCardHours: [Int] = [], usageCreditHours: [Int] = []
     ) -> Date? {
         deadlines.flatMap { deadline -> [Date] in
             let record = said[deadline.key].flatMap {
                 abs($0.at.timeIntervalSince(deadline.at)) <= Self.sameDeadline ? $0 : nil
             }
-            return deadline.stages(resetCards: resetCards, usageCredits: usageCredits)
-                .filter { stage in Self.isUnsaid(stage, in: deadline.stages(resetCards: resetCards, usageCredits: usageCredits),
-                                  after: record?.stages ?? []) }
+            let custom = deadline.customLeadHours(resetCards: resetCardHours, usageCredits: usageCreditHours)
+            let stages = deadline.stages(resetCards: resetCards, usageCredits: usageCredits, custom: custom)
+            return stages.filter { Self.isUnsaid($0, in: stages, after: record?.stages ?? [], custom: !custom.isEmpty) }
                 .map { deadline.at.addingTimeInterval(-$0) }
                 .filter { $0 > now }
         }.min()
     }
-    private static func isUnsaid(_ stage: TimeInterval, in stages: [TimeInterval], after said: [Int]) -> Bool {
+    private static func isUnsaid(_ stage: TimeInterval, in stages: [TimeInterval], after said: [Int], custom: Bool) -> Bool {
+        if custom { return said.allSatisfy { $0 > Int(stage) } }
         if stages.count == 1 { return said.isEmpty }
         let allowed = Set(stages.map { Int($0) })
         return said.allSatisfy { allowed.contains($0) && $0 > Int(stage) }

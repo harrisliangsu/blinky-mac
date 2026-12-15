@@ -6,6 +6,10 @@
 Sparkle 更新窗口优先使用本文件（中文）；缺条目时回退英文 CHANGELOG.md。GitHub Release 仍由 [Scripts/release-notes.py](Scripts/release-notes.py) 生成双语正文。
 在打 tag 之前写好 `## x.y.z` 条目；语法与英文相同：列表、`**粗体**`、`` `代码` ``、`[链接](https://example.com)`。
 
+## 1.5.57
+
+- **通知子菜单与自定义到期时间。** 重置卡、Credits、弹窗和可选的自动用卡集中在「到期提醒」，与「重置提醒」分开。数字和小时／天分别设置，默认提前 1 天，保留已保存的自定义时间。[#141](https://github.com/harrisliangsu/blinky-mac/pull/141)
+
 ## 1.5.56
 
 - **重置卡和 Credits 到期提醒。** 在「设置 → 通知」选择提前多久提醒、添加 ChatGPT Credits 到期日期，也可以开启工作时段弹窗。自动使用默认关闭，只适用于即将到期且仍可用的 Codex 重置卡。[#139](https://github.com/harrisliangsu/blinky-mac/pull/139)

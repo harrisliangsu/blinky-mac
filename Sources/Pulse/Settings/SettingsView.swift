@@ -144,7 +144,8 @@ struct SettingsView: View {
                         case .usageCard: UsageCardPane(settings: settings)
                         case .placement: PlacementPane(settings: settings, placement: placement)
                         case .general: GeneralPane(settings: settings, shortcuts: shortcuts)
-                        case .notifications: NotificationsPane(store: store, settings: settings, alerts: alerts)
+                        case .notifications, .notificationExpiry, .notificationReset:
+                            NotificationsPane(store: store, settings: settings, alerts: alerts, navigation: navigation)
                         case .network: NetworkPane(store: store, settings: settings)
                         case .experimental: ExperimentalPane(settings: settings)
                         case .account(let account):

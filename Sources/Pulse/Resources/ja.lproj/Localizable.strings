@@ -1759,3 +1759,13 @@
 "Automatic reset card use" = "リセットカードの自動使用";
 
 "No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "リセットはリクエストされませんでした。Codex の「設定 → 使用量と請求 → 使用制限のリセット → 利用可能」をご確認ください。";
+
+"Expiry reminders" = "期限切れの通知";
+
+"Edit times" = "時間を編集";
+
+"Number" = "数値";
+
+"Time unit" = "時間の単位";
+
+"Add time" = "時間を追加";

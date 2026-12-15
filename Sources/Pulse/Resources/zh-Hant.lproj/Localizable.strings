@@ -1759,3 +1759,13 @@
 "Automatic reset card use" = "自動使用重設卡";
 
 "No reset request was sent. Check Available in Codex → Settings → Usage & billing → Usage limit resets." = "未傳送重設請求。請到 Codex → 設定 → 用量與帳單 → 使用上限重設 → 可用，手動查看。";
+
+"Expiry reminders" = "到期提醒";
+
+"Edit times" = "編輯時間";
+
+"Number" = "數字";
+
+"Time unit" = "時間單位";
+
+"Add time" = "新增時間";

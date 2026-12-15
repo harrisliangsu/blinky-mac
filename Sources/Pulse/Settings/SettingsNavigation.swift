@@ -106,6 +106,8 @@ enum SettingsPaneBookmark {
         case .placement: "placement"
         case .general: "general"
         case .notifications: "notifications"
+        case .notificationExpiry: "notificationExpiry"
+        case .notificationReset: "notificationReset"
         case .network: "network"
         case .experimental: "experimental"
         case .spend: "spend"
@@ -124,6 +126,8 @@ enum SettingsPaneBookmark {
         case "placement": return .placement
         case "general": return .general
         case "notifications": return .notifications
+        case "notificationExpiry": return .notificationExpiry
+        case "notificationReset": return .notificationReset
         case "network": return .network
         case "experimental": return .experimental
         case "spend": return .spend
